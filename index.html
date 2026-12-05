@@ -1254,6 +1254,8 @@
      Outward normals: 0=0°(E), 1=60°(SE), 2=120°(SW), 3=180°(W), 4=240°(NW), 5=300°(NE)
      ========================================================================= */
   const HEX_R = 54;
+  const MIN_ZOOM = 0.35;
+  const MAX_ZOOM = 4.5;
   const SQRT3 = Math.sqrt(3);
   const DIRS = [
     { dq: 1, dr: 0 },   // 0: East
@@ -2162,7 +2164,7 @@
     if (data.camera) {
       state.camera.x = state.camera.targetX = Number(data.camera.x) || 0;
       state.camera.y = state.camera.targetY = Number(data.camera.y) || 0;
-      state.camera.zoom = state.camera.targetZoom = clamp(Number(data.camera.zoom) || 1, 0.35, 2.2);
+      state.camera.zoom = state.camera.targetZoom = clamp(Number(data.camera.zoom) || 1, MIN_ZOOM, MAX_ZOOM);
     }
     state.undoStack = [];
     rebuildFrontier();
@@ -3455,13 +3457,24 @@
     }
 
     const floatY = state.liteMode ? -4 : (-5 + Math.sin(state.time * 4) * 2);
-    const sprite = getTileSprite(current, state.theme, true);
-    ctx.save();
-    ctx.globalAlpha = 0.88;
-    ctx.translate(pos.x, pos.y + floatY);
-    if (state.previewRotAnim !== 0) ctx.rotate(state.previewRotAnim);
-    ctx.drawImage(sprite.canvas, -sprite.cx, -sprite.cy, sprite.w, sprite.h);
-    ctx.restore();
+    if (state.camera.zoom > 2.6) {
+      drawFullHexTile(ctx, pos.x, pos.y + floatY, HEX_R, current, {
+        time: state.time,
+        themeObj,
+        elevation: 4,
+        alpha: 0.88,
+        rotationOffset: state.previewRotAnim,
+        isPreview: true,
+      });
+    } else {
+      const sprite = getTileSprite(current, state.theme, true);
+      ctx.save();
+      ctx.globalAlpha = 0.88;
+      ctx.translate(pos.x, pos.y + floatY);
+      if (state.previewRotAnim !== 0) ctx.rotate(state.previewRotAnim);
+      ctx.drawImage(sprite.canvas, -sprite.cx, -sprite.cy, sprite.w, sprite.h);
+      ctx.restore();
+    }
 
     // Edge-match glowing indicators
     ctx.save();
@@ -4007,29 +4020,47 @@
     if (!state.liteMode) drawAmbientBoats(themeObj);
     drawFrontierSlots(themeObj);
 
-    // Frustum-culled cached sprite blitting (1 drawImage per visible tile instead of 100+ paths)
+    // Frustum-culled rendering: live vector close-up when zoomed >2.6x (only a few tiles on screen),
+    // and cached LOD sprite blitting otherwise for 60fps on low-spec laptops.
     const halfW = (viewW / state.camera.zoom) * 0.56 + HEX_R * 1.6;
     const halfH = (viewH / state.camera.zoom) * 0.56 + HEX_R * 1.8;
+    const useVectorCloseup = state.camera.zoom > 2.6;
     const sortedTiles = getSortedTiles();
     for (let i = 0; i < sortedTiles.length; i++) {
       const tile = sortedTiles[i];
       const pos = hexToPixel(tile.q, tile.r);
       if (Math.abs(pos.x - state.camera.x) > halfW || Math.abs(pos.y - state.camera.y) > halfH) continue;
 
-      const sprite = getTileSprite(tile, state.theme, false);
       const age = state.time - (tile.placedAt || 0);
+      let popScale = 1;
       if (age >= 0 && age < 0.24 && !state.liteMode) {
         const t = age / 0.24;
-        const popScale = 0.76 + 0.24 * (1 + Math.sin(t * Math.PI) * 0.2);
-        const sw = sprite.w * popScale;
-        const sh = sprite.h * popScale;
-        ctx.drawImage(sprite.canvas, pos.x - sprite.cx * popScale, pos.y - sprite.cy * popScale, sw, sh);
-      } else {
-        ctx.drawImage(sprite.canvas, pos.x - sprite.cx, pos.y - sprite.cy, sprite.w, sprite.h);
+        popScale = 0.76 + 0.24 * (1 + Math.sin(t * Math.PI) * 0.2);
       }
 
-      if (tile.landmark) {
-        drawTileDynamicOverlay(ctx, pos, tile, themeObj);
+      if (useVectorCloseup) {
+        drawFullHexTile(ctx, pos.x, pos.y, HEX_R, tile, {
+          time: state.liteMode ? 0 : state.time,
+          themeObj,
+          elevation: 7,
+          scale: popScale,
+          staticOnly: state.liteMode,
+        });
+        if (state.liteMode && tile.landmark) {
+          drawTileDynamicOverlay(ctx, pos, tile, themeObj);
+        }
+      } else {
+        const sprite = getTileSprite(tile, state.theme, false);
+        if (popScale !== 1) {
+          const sw = sprite.w * popScale;
+          const sh = sprite.h * popScale;
+          ctx.drawImage(sprite.canvas, pos.x - sprite.cx * popScale, pos.y - sprite.cy * popScale, sw, sh);
+        } else {
+          ctx.drawImage(sprite.canvas, pos.x - sprite.cx, pos.y - sprite.cy, sprite.w, sprite.h);
+        }
+        if (tile.landmark) {
+          drawTileDynamicOverlay(ctx, pos, tile, themeObj);
+        }
       }
     }
 
@@ -4402,8 +4433,8 @@
       rotateCurrentTile(e.deltaY > 0 ? 1 : -1);
       return;
     }
-    const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    state.camera.targetZoom = clamp(state.camera.targetZoom * factor, 0.35, 2.2);
+    const factor = e.deltaY < 0 ? 1.14 : 0.88;
+    state.camera.targetZoom = clamp(state.camera.targetZoom * factor, MIN_ZOOM, MAX_ZOOM);
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
@@ -4432,9 +4463,9 @@
       state.camera.targetY = 0;
       state.camera.targetZoom = 1.0;
     } else if (key === '+' || key === '=') {
-      state.camera.targetZoom = clamp(state.camera.targetZoom * 1.15, 0.35, 2.2);
+      state.camera.targetZoom = clamp(state.camera.targetZoom * 1.18, MIN_ZOOM, MAX_ZOOM);
     } else if (key === '-') {
-      state.camera.targetZoom = clamp(state.camera.targetZoom * 0.87, 0.35, 2.2);
+      state.camera.targetZoom = clamp(state.camera.targetZoom * 0.85, MIN_ZOOM, MAX_ZOOM);
     }
   });
 
@@ -4519,10 +4550,10 @@
   document.getElementById('btnUndo').addEventListener('click', undoLastMove);
 
   document.getElementById('btnZoomIn').addEventListener('click', () => {
-    state.camera.targetZoom = clamp(state.camera.targetZoom * 1.2, 0.35, 2.2);
+    state.camera.targetZoom = clamp(state.camera.targetZoom * 1.25, MIN_ZOOM, MAX_ZOOM);
   });
   document.getElementById('btnZoomOut').addEventListener('click', () => {
-    state.camera.targetZoom = clamp(state.camera.targetZoom * 0.83, 0.35, 2.2);
+    state.camera.targetZoom = clamp(state.camera.targetZoom * 0.8, MIN_ZOOM, MAX_ZOOM);
   });
   document.getElementById('btnCenter').addEventListener('click', () => {
     state.camera.targetX = 0;
