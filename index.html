@@ -3,12 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#73aeb8">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Lembah Santai">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="./icon.svg">
 <title>Lembah Santai — Game Bangun Pulau Heksagonal</title>
 <style>
   :root {
@@ -1078,77 +1072,6 @@
     color: #c24135;
   }
 
-  .offline-box {
-    margin-top: 14px;
-    padding: 12px 14px;
-    border-radius: var(--radius-md);
-    background: var(--chip-bg);
-    border: 1px solid var(--panel-border);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .offline-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .offline-title {
-    font-size: 12.5px;
-    font-weight: 800;
-    color: var(--ink);
-  }
-
-  .offline-status-pill {
-    font-size: 11px;
-    font-weight: 700;
-    padding: 3px 9px;
-    border-radius: 99px;
-    background: rgba(92, 138, 103, 0.16);
-    color: var(--sage);
-    border: 1px solid rgba(92, 138, 103, 0.35);
-  }
-
-  .offline-status-pill.is-offline {
-    background: rgba(212, 107, 66, 0.16);
-    color: var(--accent);
-    border-color: rgba(212, 107, 66, 0.38);
-  }
-
-  body[data-theme="malam"] .offline-status-pill {
-    color: #93cfa0;
-  }
-
-  body[data-theme="malam"] .offline-status-pill.is-offline {
-    color: #ffb08a;
-  }
-
-  .offline-indicator-mobile {
-    display: none;
-    position: fixed;
-    top: 10px;
-    left: 10px;
-    z-index: 12;
-    padding: 5px 10px;
-    font-size: 11px;
-    font-weight: 700;
-    border-radius: 99px;
-    pointer-events: auto;
-    cursor: pointer;
-  }
-
-  @media (max-width: 820px) {
-    .offline-indicator-mobile.show {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-  }
-
   .hint-bar {
     position: fixed;
     bottom: 116px;
@@ -1264,7 +1187,6 @@
 
 <div class="hud">
   <!-- Top Left: Brand + Stats + Quests -->
-  <button class="panel offline-indicator-mobile" id="mobileOfflineBadge" type="button" title="Mode Offline aktif — semua progres tersimpan lokal">📴 Offline</button>
   <div class="top-left">
     <div class="panel brand-card">
       <div class="brand-title">
@@ -1498,21 +1420,6 @@
       <button class="btn-pill" id="btnExportSave">💾 Unduh Simpanan (.json)</button>
       <button class="btn-pill" id="btnImportSave">📂 Muat Simpanan (.json)</button>
       <input type="file" id="importFileInput" accept=".json" style="display:none">
-    </div>
-
-    <div class="offline-box">
-      <div class="offline-head">
-        <span class="offline-title">📴 Mode Offline & Aplikasi Lokal</span>
-        <span class="offline-status-pill" id="offlineStatusPill">✅ Siap Offline</span>
-      </div>
-      <div style="font-size:11.5px;color:var(--ink-soft);line-height:1.45;" id="offlineStatusDesc">
-        Lembah Santai 100% mandiri tanpa aset eksternal. Progres duniamu disimpan otomatis di perangkat ini.
-      </div>
-      <div class="action-row" style="margin-top:2px;">
-        <button class="btn-pill" id="btnRefreshOfflineCache">📥 Perbarui Cache Offline</button>
-        <button class="btn-pill solid" id="btnInstallPWA" style="display:none;">📲 Pasang Aplikasi</button>
-        <button class="btn-pill" id="btnDownloadOfflineHtml">📦 Unduh Game (.html)</button>
-      </div>
     </div>
 
     <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--panel-border);">
@@ -2035,7 +1942,6 @@
     mode: 'zen',          // 'zen' | 'classic'
     theme: getThemeByDeviceTime(), // 'pagi' | 'siang' | 'senja' | 'malam' (auto)
     liteMode: false,      // low-spec laptop performance mode
-    swReady: false,       // service worker offline cache status
     tiles: new Map(),     // key -> Tile
     frontier: new Map(),  // key -> { q, r } valid placement slots
     queue: [],            // upcoming Tile blueprints (index 0 is current)
@@ -2355,7 +2261,6 @@
           }
           insertedImmediate = true;
         }
-        showToast(`${lm.icon} Petak Istimewa terbuka: ${lm.name}!`);
         Sound.playQuestComplete();
       }
     }
@@ -7175,131 +7080,6 @@
   }
 
   /* =========================================================================
-     OFFLINE MODE & PWA CACHE MANAGEMENT
-     ========================================================================= */
-  let deferredInstallPrompt = null;
-  let swRegistration = null;
-
-  function updateOfflineUI() {
-    const isNetOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    const isFileProto = location.protocol === 'file:';
-
-    const mobBadge = document.getElementById('mobileOfflineBadge');
-    if (mobBadge) {
-      mobBadge.classList.toggle('show', isNetOffline);
-    }
-
-    const pill = document.getElementById('offlineStatusPill');
-    const desc = document.getElementById('offlineStatusDesc');
-
-    if (pill) {
-      pill.classList.toggle('is-offline', isNetOffline);
-      if (isNetOffline) {
-        pill.textContent = '📴 Sedang Offline';
-      } else if (isFileProto) {
-        pill.textContent = '💾 Mode Lokal (100% Offline)';
-      } else if (state.swReady) {
-        pill.textContent = '✅ Offline Otomatis Siap';
-      } else {
-        pill.textContent = '🌿 Siap Lokal';
-      }
-    }
-
-    if (desc) {
-      if (isNetOffline) {
-        desc.textContent = 'Perangkat sedang tanpa koneksi internet. Permainan berjalan penuh dari cache lokal dan progres tetap tersimpan otomatis.';
-      } else if (isFileProto) {
-        desc.textContent = 'Kamu membuka game langsung dari file lokal — sudah 100% bisa dimainkan offline kapan saja!';
-      } else if (state.swReady) {
-        desc.textContent = 'Mode offline aktif otomatis lewat Service Worker! Kamu bisa mematikan internet kapan saja dan game tetap berjalan penuh.';
-      } else {
-        desc.textContent = 'Lembah Santai 100% mandiri tanpa aset eksternal. Progres duniamu tersimpan otomatis di perangkat ini.';
-      }
-    }
-  }
-
-  function triggerOfflineCache(notify = true) {
-    saveGame();
-    if (location.protocol === 'file:') {
-      if (notify) showToast('💾 Game berjalan dari file lokal — sudah 100% siap offline!');
-      return;
-    }
-    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.controller.postMessage({ type: 'CACHE_NOW' });
-      if (notify) showToast('📥 Menyimpan file game ke cache offline...');
-    } else if ('caches' in window) {
-      caches.open('lembah-santai-offline-v2')
-        .then((cache) => cache.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg']))
-        .then(() => {
-          state.swReady = true;
-          updateOfflineUI();
-          if (notify) showToast('✅ Cache offline siap! Game bisa dimainkan tanpa internet.');
-        })
-        .catch(() => {
-          if (notify) showToast('💾 Progres tersimpan lokal. Gunakan "Unduh Game (.html)" untuk salinan offline.');
-        });
-    } else if (notify) {
-      showToast('💾 Progres tersimpan lokal! Unduh salinan (.html) untuk main offline di mana saja.');
-    }
-  }
-
-  function downloadStandaloneOfflineHtml() {
-    saveGame();
-    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'Lembah-Santai-Offline.html';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-    showToast('📦 Salinan offline Lembah-Santai-Offline.html berhasil diunduh!');
-  }
-
-  function initOfflineSupport() {
-    if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
-      navigator.serviceWorker.register('./sw.js').then((reg) => {
-        swRegistration = reg;
-        state.swReady = true;
-        updateOfflineUI();
-      }).catch(() => {
-        updateOfflineUI();
-      });
-
-      navigator.serviceWorker.addEventListener('message', (ev) => {
-        if (ev.data?.type === 'CACHE_READY') {
-          state.swReady = true;
-          updateOfflineUI();
-          showToast('✅ Cache offline diperbarui! Aman dimainkan tanpa internet.');
-        }
-      });
-    }
-
-    window.addEventListener('online', () => {
-      updateOfflineUI();
-      showToast('🌐 Koneksi internet kembali terhubung');
-    });
-    window.addEventListener('offline', () => {
-      saveGame();
-      updateOfflineUI();
-      showToast('📴 Mode Offline aktif — permainan & simpanan tetap aman!');
-    });
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      const installBtn = document.getElementById('btnInstallPWA');
-      if (installBtn) installBtn.style.display = '';
-    });
-    window.addEventListener('appinstalled', () => {
-      deferredInstallPrompt = null;
-      const installBtn = document.getElementById('btnInstallPWA');
-      if (installBtn) installBtn.style.display = 'none';
-      showToast('📲 Lembah Santai terpasang! Bisa dibuka langsung secara offline.');
-    });
-
-    updateOfflineUI();
-  }
-
-  /* =========================================================================
      MODALS & POSTCARD PHOTO EXPORT
      ========================================================================= */
   function openModal(id) {
@@ -7713,22 +7493,6 @@
   /* =========================================================================
      BUTTON BINDINGS
      ========================================================================= */
-  document.getElementById('mobileOfflineBadge')?.addEventListener('click', () => {
-    showToast('📴 Sedang Offline — semua progres tetap tersimpan aman di perangkat!');
-  });
-  document.getElementById('btnRefreshOfflineCache')?.addEventListener('click', () => {
-    triggerOfflineCache(true);
-  });
-  document.getElementById('btnDownloadOfflineHtml')?.addEventListener('click', downloadStandaloneOfflineHtml);
-  document.getElementById('btnInstallPWA')?.addEventListener('click', async () => {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    try { await deferredInstallPrompt.userChoice; } catch (_) {}
-    deferredInstallPrompt = null;
-    const installBtn = document.getElementById('btnInstallPWA');
-    if (installBtn) installBtn.style.display = 'none';
-  });
-
   document.getElementById('btnLite').addEventListener('click', () => {
     setLiteMode(!state.liteMode, true);
   });
@@ -7956,7 +7720,6 @@
   } catch (_) {}
   resizeCanvas();
   initAmbientWorld();
-  initOfflineSupport();
   syncThemeWithClock(true);
 
   const hadSave = loadGame();
