@@ -1112,7 +1112,7 @@
       <div class="brand-title">
         <h1>Lembah Santai</h1>
         <span class="mode-pill" id="modeBadge">🌿 Mode Santai</span>
-        <span class="mode-pill" id="civBadge" style="color:var(--accent);font-size:10.5px;">🌱 Era Desa • 💡 Tek 0</span>
+        <span class="mode-pill" id="civBadge" style="color:var(--accent);font-size:10.5px;">🌱 Desa Perintis • ✨ Makmur 0</span>
       </div>
       <div class="stats-row">
         <div class="stat-item">
@@ -1143,7 +1143,6 @@
   <div class="top-right">
     <div class="panel toolbar">
       <button class="icon-btn" id="btnLite" title="Mode Ringan (hemat CPU/GPU untuk laptop spek rendah)">⚡ <span class="btn-txt">Ringan</span></button>
-      <button class="icon-btn" id="btnConflict" title="Konflik / Perdamaian Antar Faksi Desa (X)">⚔️</button>
       <button class="icon-btn active" id="btnMusic" title="Musik Latar Celtic Medieval">🎵</button>
       <button class="icon-btn" id="btnAudio" title="Efek Suara & Hujan">🔊</button>
       <button class="icon-btn" id="btnJournal" title="Buku Catatan Lembah">📖 <span class="btn-txt">Catatan</span></button>
@@ -1520,9 +1519,9 @@
     scholar: {
       id: 'scholar',
       title: 'Guru & Pelajar',
-      verb: 'belajar & riset di sekolah',
+      verb: 'mengajar & belajar di balai desa',
       icon: '🎓',
-      carryIcon: '💡',
+      carryIcon: '📜',
       shirts: ['#3b5998', '#2f4b7c', '#526ca8'],
       hat: '#24344d',
       hatType: 'cap',
@@ -1532,12 +1531,12 @@
     },
     builder: {
       id: 'builder',
-      title: 'Tukang Bangunan',
-      verb: 'membangun & merenovasi gedung',
-      icon: '👷',
-      carryIcon: '🧱',
-      shirts: ['#d97b29', '#c96c24', '#4d6a85'],
-      hat: '#f4c542',
+      title: 'Tukang Kayu',
+      verb: 'memperindah & merenovasi rumah desa',
+      icon: '🔨',
+      carryIcon: '🪵',
+      shirts: ['#c87533', '#9e5d32', '#5b7254'],
+      hat: '#a87d48',
       hatType: 'cap',
       carry: 'brick',
       workMin: 3.0, workMax: 4.6,
@@ -1546,10 +1545,10 @@
   };
 
   const CIV_ERAS = [
-    { id: 0, name: 'Era Desa',         icon: '🌱', minTech: 0 },
-    { id: 1, name: 'Era Sekolah',      icon: '🏫', minTech: 8 },
-    { id: 2, name: 'Era Listrik',      icon: '⚡', minTech: 22 },
-    { id: 3, name: 'Era Kota Modern',  icon: '🏙️', minTech: 45 },
+    { id: 0, name: 'Desa Perintis',    icon: '🌱', minTech: 0 },
+    { id: 1, name: 'Desa Berilmu',     icon: '🏫', minTech: 8 },
+    { id: 2, name: 'Desa Bercahaya',   icon: '🏮', minTech: 22 },
+    { id: 3, name: 'Desa Makmur Raya', icon: '👑', minTech: 45 },
   ];
 
   const THEMES = {
@@ -2840,12 +2839,12 @@
       'Desa kecil kita makin ramai dan akrab ya!',
     ],
     scholar: [
-      'Anak-anak di sekolah belajar listrik dan arsitektur modern!',
-      'Riset teknologi baru bakal bikin kota kita makin maju.',
+      'Anak-anak desa belajar membaca, berhitung, dan merawat alam!',
+      'Ilmu yang diajarkan di balai ini membuat desa makin makmur.',
     ],
     builder: [
-      'Batu bata dan baja sudah siap, sebentar lagi gedung baru berdiri!',
-      'Kami renovasi rumah-rumah supaya warga makin nyaman.',
+      'Kayu ukir dan batu kali sudah siap untuk memperindah rumah desa!',
+      'Balkon bunga dan atap baru bikin desa kita makin asri.',
     ],
   };
   const RAIN_QUOTES = [
@@ -3964,17 +3963,9 @@
     const el = document.getElementById('civBadge');
     if (!el) return;
     const eraObj = CIV_ERAS[clamp(state.civ.era, 0, CIV_ERAS.length - 1)];
-    const techInt = Math.floor(state.civ.tech);
-    const conflictTag = state.civ.conflictActive ? ' • ⚔️ Konflik!' : '';
-    el.textContent = `${eraObj.icon} ${eraObj.name} • 💡 Tek ${techInt}${conflictTag}`;
-    const btnC = document.getElementById('btnConflict');
-    if (btnC) {
-      btnC.textContent = state.civ.conflictActive ? '🕊️' : '⚔️';
-      btnC.classList.toggle('active', state.civ.conflictActive);
-      btnC.title = state.civ.conflictActive
-        ? 'Damaikan konflik antar faksi sekarang (X)'
-        : 'Picu interaksi konflik antar faksi desa (X)';
-    }
+    const prospInt = Math.floor(state.civ.tech);
+    const conflictTag = state.civ.conflictActive ? ' • ⚔️ Sengketa' : '';
+    el.textContent = `${eraObj.icon} ${eraObj.name} • ✨ Makmur ${prospInt}${conflictTag}`;
   }
 
   function onVillagerWorkDone(v) {
@@ -3998,7 +3989,7 @@
     } else if (v.jobId === 'scholar') {
       state.civ.tech += 2.6;
       if (Math.random() < 0.35) {
-        addFloatingText(v.x, v.y - 14, '💡 +Teknologi', '#9ad9ff');
+        addFloatingText(v.x, v.y - 14, '✨ +Kemakmuran', '#ffe082');
       }
       evaluateCivilization(true);
     } else if (v.jobId === 'builder') {
@@ -4051,9 +4042,9 @@
       spawnBurst(anc.x, anc.y - 4, '#ffd97d', 12);
       Sound.playBuildUp();
       if (prev < 65 && next >= 65) {
-        addFloatingText(anc.x, anc.y - 16, '🏙️ Gedung Berdiri!', '#aef2ff');
+        addFloatingText(anc.x, anc.y - 16, '🏰 Wisma Megah!', '#ffe58f');
       } else {
-        addFloatingText(anc.x, anc.y - 14, '🏗️ Rumah Tingkat!', '#ffe082');
+        addFloatingText(anc.x, anc.y - 14, '🏡 Rumah Makmur!', '#ffe082');
       }
       evaluateCivilization(true);
     }
@@ -4104,13 +4095,13 @@
         spawnBurst(p.x, p.y, '#8ecae6', 16);
         addFloatingText(p.x, p.y - 18, '🏫 Sekolah Dibangun!', '#bfe6ff');
         if (notify) {
-          showToast('🏫 Sekolah baru berdiri! Warga kini belajar & mengembangkan teknologi');
+          showToast('🏫 Balai Belajar baru berdiri! Ilmu warga membuat desa makin makmur');
           Sound.playBuildUp();
         }
       }
     }
 
-    // 2. Auto-build Pembangkit Listrik once tech >= 14 or >= 5 tiles with village & river/windmill
+    // 2. Auto-build Balai Lentera Desa once prosperity >= 14 or >= 4 village tiles with river
     const desiredPower = (state.civ.tech >= 14 || (villageTiles.length >= 4 && tiles.some(t => t.edges.includes('river'))))
       ? Math.max(1, Math.floor(villageTiles.length / 7))
       : 0;
@@ -4123,9 +4114,9 @@
         powerPlants++;
         const p = hexToPixel(cand.q, cand.r);
         spawnBurst(p.x, p.y, '#ffd54f', 18);
-        addFloatingText(p.x, p.y - 18, '⚡ Pembangkit Listrik!', '#ffe57f');
+        addFloatingText(p.x, p.y - 18, '🏮 Balai Lentera!', '#ffe57f');
         if (notify) {
-          showToast('⚡ Pembangkit Listrik aktif! Kota mulai terang benderang & berteknologi');
+          showToast('🏮 Balai Lentera Desa berdiri! Cahaya hangat & bendera hias menerangi desa');
           Sound.playBuildUp();
         }
       }
@@ -4292,21 +4283,46 @@
     const halfW = (viewW / state.camera.zoom) * 0.56 + HEX_R * 2;
     const halfH = (viewH / state.camera.zoom) * 0.56 + HEX_R * 2;
 
-    // Overhead Electricity Poles & Catenary Power Wires (roads are rendered cleanly under buildings per tile)
+    // Warm medieval village lantern posts & festive garland strings between prosperous villages
     ctx.save();
-    ctx.strokeStyle = state.theme === 'malam' ? 'rgba(195, 224, 245, 0.42)' : 'rgba(54, 62, 68, 0.44)';
+    ctx.strokeStyle = state.theme === 'malam' ? 'rgba(255, 224, 150, 0.35)' : 'rgba(122, 92, 62, 0.42)';
     ctx.lineWidth = 0.85;
     ctx.beginPath();
     for (const pl of state.powerLinks) {
       const mx = (pl.x1 + pl.x2) * 0.5;
       const my = (pl.y1 + pl.y2) * 0.5;
       if (Math.abs(mx - state.camera.x) > halfW || Math.abs(my - state.camera.y) > halfH) continue;
-      ctx.moveTo(pl.x1, pl.y1 - 14);
-      ctx.quadraticCurveTo(mx, my - 8, pl.x2, pl.y2 - 14);
+      ctx.moveTo(pl.x1, pl.y1 - 12);
+      ctx.quadraticCurveTo(mx, my - 6, pl.x2, pl.y2 - 12);
     }
     ctx.stroke();
 
-    // Tiny power poles & night streetlamps at endpoints
+    // Tiny colorful festive pennants / hanging lanterns along the garland
+    const flagColors = ['#e06d53', '#f2c14e', '#6da874', '#5b9bd5'];
+    for (let li = 0; li < state.powerLinks.length; li++) {
+      const pl = state.powerLinks[li];
+      const mx = (pl.x1 + pl.x2) * 0.5;
+      const my = (pl.y1 + pl.y2) * 0.5;
+      if (Math.abs(mx - state.camera.x) > halfW || Math.abs(my - state.camera.y) > halfH) continue;
+      for (let k = 1; k <= 3; k++) {
+        const t = k / 4;
+        const u = 1 - t;
+        const fx = u * u * pl.x1 + 2 * u * t * mx + t * t * pl.x2;
+        const fy = u * u * (pl.y1 - 12) + 2 * u * t * (my - 6) + t * t * (pl.y2 - 12);
+        if (themeObj.windowGlow) {
+          ctx.fillStyle = '#ffe58f';
+          ctx.beginPath(); ctx.arc(fx, fy + 1.2, 1.3, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = flagColors[(li + k) % flagColors.length];
+          ctx.beginPath();
+          ctx.moveTo(fx - 1.3, fy); ctx.lineTo(fx + 1.3, fy); ctx.lineTo(fx, fy + 2.6);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+
+    // Warm wooden lantern posts at village centers
     const drawnPoles = new Set();
     for (const pl of state.powerLinks) {
       for (const [px, py] of [[pl.x1, pl.y1], [pl.x2, pl.y2]]) {
@@ -4314,17 +4330,17 @@
         if (drawnPoles.has(pk)) continue;
         drawnPoles.add(pk);
         if (Math.abs(px - state.camera.x) > halfW || Math.abs(py - state.camera.y) > halfH) continue;
-        ctx.strokeStyle = '#5c4d42';
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = '#6c4d35';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(px, py - 2); ctx.lineTo(px, py - 15);
-        ctx.moveTo(px - 2.5, py - 14); ctx.lineTo(px + 2.5, py - 14);
+        ctx.moveTo(px, py - 1); ctx.lineTo(px, py - 13);
+        ctx.lineTo(px + 2.2, py - 13);
         ctx.stroke();
         if (themeObj.windowGlow) {
-          ctx.drawImage(lanternGlowSprite, px - 9, py - 22, 18, 18);
-          ctx.fillStyle = '#fff3a8';
-          ctx.beginPath(); ctx.arc(px, py - 13.5, 1.3, 0, Math.PI * 2); ctx.fill();
+          ctx.drawImage(lanternGlowSprite, px - 7, py - 21, 18, 18);
         }
+        ctx.fillStyle = themeObj.windowGlow ? '#fff099' : '#e8be5a';
+        ctx.beginPath(); ctx.arc(px + 2.2, py - 11.8, 1.5, 0, Math.PI * 2); ctx.fill();
       }
     }
     ctx.restore();
@@ -4335,33 +4351,45 @@
     const halfW = (viewW / state.camera.zoom) * 0.56 + 24;
     const halfH = (viewH / state.camera.zoom) * 0.56 + 24;
 
+    // Medieval wooden horse-drawn merchant carts (Pedati Kayu Desa)
     for (const c of state.cars) {
       if (Math.abs(c.x - state.camera.x) > halfW || Math.abs(c.y - state.camera.y) > halfH) continue;
       ctx.save();
       ctx.translate(c.x, c.y);
       ctx.rotate(c.angle);
 
-      // Headlight beams at dusk/night
+      // Warm hanging cart lantern glow at dusk/night
       if (themeObj.windowGlow) {
-        ctx.fillStyle = 'rgba(255, 245, 185, 0.34)';
-        ctx.beginPath();
-        ctx.moveTo(4.2, -1.5); ctx.lineTo(13, -4.2); ctx.lineTo(13, 4.2); ctx.lineTo(4.2, 1.5);
-        ctx.closePath();
-        ctx.fill();
+        ctx.drawImage(lanternGlowSprite, -4, -10, 20, 20);
       }
       // Shadow
-      ctx.fillStyle = 'rgba(18, 22, 26, 0.28)';
-      ctx.fillRect(-3.8, -1.8, 8.2, 4.6);
-      // Car body
-      ctx.fillStyle = c.color;
+      ctx.fillStyle = 'rgba(24, 20, 16, 0.25)';
+      ctx.fillRect(-5.8, -1.6, 12.2, 4.4);
+      // Wooden wagon bed
+      ctx.fillStyle = '#7c4f2d';
+      ctx.fillRect(-6.0, -2.5, 7.2, 5.0);
+      // Rounded canvas canopy (warm cream/linen/terracotta)
+      ctx.fillStyle = c.color === '#3b82c4' ? '#f5ebd6' : (c.color === '#d9534f' ? '#e8d7b8' : '#faf3e3');
       ctx.beginPath();
-      ctx.roundRect(-4.2, -2.3, 8.4, 4.6, 1.4);
+      ctx.roundRect(-5.6, -2.1, 6.2, 4.2, 1.8);
       ctx.fill();
-      // Roof & windshield
-      ctx.fillStyle = 'rgba(225, 242, 255, 0.85)';
-      ctx.fillRect(-1.4, -1.6, 3.6, 3.2);
-      ctx.fillStyle = c.color;
-      ctx.fillRect(-2.2, -1.4, 2.4, 2.8);
+      ctx.strokeStyle = 'rgba(110, 78, 48, 0.55)';
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+      // Wooden shafts connecting to horse
+      ctx.strokeStyle = '#6c492e';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(1.2, -1.1); ctx.lineTo(4.2, -1.1);
+      ctx.moveTo(1.2, 1.1); ctx.lineTo(4.2, 1.1);
+      ctx.stroke();
+      // Little brown horse pulling the cart
+      ctx.fillStyle = '#8b5a34';
+      ctx.beginPath();
+      ctx.ellipse(4.8, 0, 2.3, 1.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#5c3a1e';
+      ctx.beginPath(); ctx.arc(6.8, 0, 0.9, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
   }
@@ -4429,7 +4457,7 @@
     }
 
     Sound.playClash();
-    showToast('⚔️ Konflik Wilayah! Faksi Merah & Biru bersitegang — klik 🕊️ kapan saja untuk mendamaikan');
+    showToast('⚔️ Sengketa Wilayah! Faksi Desa Timur & Barat bersitegang di perbatasan');
     updateCivBadge();
   }
 
@@ -4437,7 +4465,7 @@
     if (!state.civ.conflictActive) return;
     state.civ.conflictActive = false;
     state.civ.conflictTimer = 0;
-    state.civ.conflictCooldown = 85;
+    state.civ.conflictCooldown = 80;
     state.soldiers = [];
     if (state.civ.conflictCenter) {
       const cc = state.civ.conflictCenter;
@@ -4446,9 +4474,7 @@
     }
     state.score += 30;
     document.getElementById('scoreVal').textContent = state.score.toLocaleString('id-ID');
-    showToast(byPlayer
-      ? '🕊️ Perjanjian Damai ditandatangani! Tukang bangunan mulai merenovasi desa (+30 Harmoni)'
-      : '🕊️ Konflik usai — kedua faksi berdamai kembali (+30 Harmoni)');
+    showToast('🕊️ Sengketa usai — kedua faksi berdamai kembali & tukang kayu merenovasi desa (+30 Harmoni)');
     Sound.playQuestComplete();
     syncVillagers(false);
     updateCivBadge();
@@ -4481,7 +4507,7 @@
     if (!state.civ.conflictActive) {
       if (state.civ.conflictCooldown > 0) {
         state.civ.conflictCooldown -= dt;
-      } else if (state.civ.aridWedges >= 2 && state.civ.buildingsLv2 + state.civ.buildingsLv3 >= 2 && Math.random() < 0.004 * dt) {
+      } else if (state.civ.buildingsLv2 + state.civ.buildingsLv3 >= 2 && Math.random() < (state.civ.aridWedges >= 1 ? 0.015 : 0.006) * dt) {
         startConflict(false);
       }
       return;
@@ -4626,7 +4652,7 @@
     } else if (isThinForest) {
       ctx.fillStyle = '#7b8c58'; // thinning forest ground
     } else if (baseBiome === 'village' && houseXp >= 65) {
-      ctx.fillStyle = '#b4b1aa'; // paved urban concrete plaza for skyscrapers
+      ctx.fillStyle = '#c9bc9d'; // warm manicured village stone garden
     } else {
       ctx.fillStyle = BIOMES[baseBiome].color;
     }
@@ -4795,76 +4821,146 @@
   function drawSingleVillageBuilding(ctx, b, time, themeObj) {
     const { bx, by, e, cx, roofColor, hasSmoke, houseXp, isPowered, isDamaged } = b;
     const winColor = themeObj.windowGlow
-      ? (isPowered ? '#fff099' : '#ffd86b')
-      : (houseXp >= 65 ? '#7ea6c4' : '#5e6d70');
+      ? (isPowered ? '#fff1a8' : '#ffd86b')
+      : '#5b6c73';
     const hx = bx;
     const hy = by - 1;
 
     if (houseXp >= 65) {
-      // LV 3: MODERN HIGH-RISE BUILDING (Gedung Bertingkat / Apartemen Kaca)
-      const bw = 11.4;
-      const bh = 18.5;
-      const topY = hy - bh + 4;
-      ctx.fillStyle = 'rgba(26, 32, 38, 0.28)';
-      ctx.fillRect(hx - bw / 2 + 2.5, topY + 2, bw, bh);
-      // Main concrete & glass tower
-      ctx.fillStyle = isDamaged ? '#9c9288' : '#dde4ea';
-      ctx.fillRect(hx - bw / 2, topY, bw, bh);
-      ctx.fillStyle = isDamaged ? '#7d736a' : '#bcc8d4';
-      ctx.fillRect(hx + 1.4, topY, bw / 2 - 1.4, bh);
-      // Rooftop parapet & antenna
-      ctx.fillStyle = '#6c7c8c';
-      ctx.fillRect(hx - bw / 2 - 0.6, topY - 1.6, bw + 1.2, 2.0);
-      ctx.strokeStyle = '#536270';
+      // LV 3: PROSPEROUS MEDIEVAL MANOR / WISMA MEGAH DESA (Warm Mondstadt-style stone & timber estate!)
+      const bw = 13.6;
+      const bh = 12.2;
+      const topY = hy - bh + 4.5;
+      // Lush garden hedge behind/beside manor
+      ctx.fillStyle = '#5c8f58';
+      ctx.beginPath();
+      ctx.arc(hx - 7.2, hy + 2.2, 2.8, 0, Math.PI * 2);
+      ctx.arc(hx + 7.4, hy + 2.2, 2.7, 0, Math.PI * 2);
+      ctx.fill();
+      // Tiny blooming garden flowers
+      ctx.fillStyle = '#f8a5c2';
+      ctx.beginPath(); ctx.arc(hx - 7.5, hy + 1.5, 1.0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffeaa7';
+      ctx.beginPath(); ctx.arc(hx + 7.6, hy + 1.6, 1.0, 0, Math.PI * 2); ctx.fill();
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(34, 26, 20, 0.26)';
+      ctx.fillRect(hx - bw / 2 + 2.2, topY + 2, bw, bh);
+      // Stone foundation first floor
+      ctx.fillStyle = isDamaged ? '#9c9288' : '#cbbca6';
+      ctx.fillRect(hx - bw / 2, hy - 1.2, bw, 5.7);
+      // Warm cream half-timbered upper story
+      ctx.fillStyle = isDamaged ? '#b8a995' : '#fbf2de';
+      ctx.fillRect(hx - bw / 2 - 0.6, topY, bw + 1.2, 6.8);
+      // Classic medieval dark-oak timber framing
+      ctx.strokeStyle = '#6c492e';
       ctx.lineWidth = 0.9;
-      ctx.beginPath(); ctx.moveTo(hx + 2, topY - 1.6); ctx.lineTo(hx + 2, topY - 6.5); ctx.stroke();
-      if (themeObj.windowGlow || isPowered) {
-        ctx.fillStyle = '#ff6b57';
-        ctx.beginPath(); ctx.arc(hx + 2, topY - 6.8, 1.1, 0, Math.PI * 2); ctx.fill();
-      }
-      // Multi-floor lit windows (4 floors x 2 columns)
-      ctx.fillStyle = themeObj.windowGlow && isPowered ? '#aef2ff' : winColor;
-      for (let fl = 0; fl < 4; fl++) {
-        const wy = topY + 2.2 + fl * 3.8;
-        ctx.fillRect(hx - 3.9, wy, 2.8, 2.2);
-        ctx.fillRect(hx + 1.1, wy, 2.8, 2.2);
-      }
-      if (themeObj.windowGlow && isPowered) {
-        ctx.fillStyle = 'rgba(150, 232, 255, 0.22)';
-        ctx.beginPath(); ctx.arc(hx, topY + bh * 0.5, 9, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (houseXp >= 30) {
-      // LV 2: 2-STORY TOWNHOUSE / RUKO (Rumah Tingkat)
-      const bw = 10.6;
-      const bh = 12.0;
-      const topY = hy - bh + 4;
-      ctx.fillStyle = 'rgba(38, 30, 22, 0.25)';
-      ctx.fillRect(hx - bw / 2 + 2, topY + 2, bw, bh);
-      ctx.fillStyle = isDamaged ? '#b8a995' : '#f2e4ca';
-      ctx.fillRect(hx - bw / 2, topY, bw, bh);
-      // Cute storefront awning
-      ctx.fillStyle = roofColor;
-      ctx.fillRect(hx - bw / 2 - 0.8, hy - 0.2, bw + 1.6, 2.1);
-      // 2-story windows
-      ctx.fillStyle = winColor;
-      ctx.fillRect(hx - 3.4, topY + 2.2, 2.5, 2.6);
-      ctx.fillRect(hx + 0.9, topY + 2.2, 2.5, 2.6);
-      ctx.fillRect(hx - 1.6, hy + 2.2, 3.2, 2.0);
-      // Sloped tiled roof
+      ctx.strokeRect(hx - bw / 2 - 0.6, topY, bw + 1.2, 6.8);
+      ctx.beginPath();
+      ctx.moveTo(hx, topY); ctx.lineTo(hx, hy - 1.2);
+      ctx.stroke();
+
+      // Steep storybook pitched terracotta/burgundy roof
       ctx.fillStyle = roofColor;
       ctx.beginPath();
-      ctx.moveTo(hx - bw / 2 - 1.5, topY + 0.5);
-      ctx.lineTo(hx - bw / 2 + 1.4, topY - 4.2);
-      ctx.lineTo(hx + bw / 2 - 1.4, topY - 4.2);
-      ctx.lineTo(hx + bw / 2 + 1.5, topY + 0.5);
+      ctx.moveTo(hx - bw / 2 - 2.4, topY + 0.6);
+      ctx.lineTo(hx, topY - 8.4);
+      ctx.lineTo(hx + bw / 2 + 2.4, topY + 0.6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cute medieval attic dormer & golden finial spire
+      ctx.fillStyle = '#fbf2de';
+      ctx.fillRect(hx - 2.3, topY - 4.8, 4.6, 4.4);
+      ctx.fillStyle = '#4c6d5c';
+      ctx.beginPath();
+      ctx.moveTo(hx - 3.3, topY - 4.6);
+      ctx.lineTo(hx, topY - 9.4);
+      ctx.lineTo(hx + 3.3, topY - 4.6);
+      ctx.closePath();
+      ctx.fill();
+      // Golden weathervane finial
+      ctx.fillStyle = '#f2c14e';
+      ctx.beginPath(); ctx.arc(hx, topY - 9.8, 1.2, 0, Math.PI * 2); ctx.fill();
+
+      // Warm arched windows & wooden doorway
+      ctx.fillStyle = winColor;
+      ctx.fillRect(hx - 4.6, topY + 1.8, 2.7, 2.8);
+      ctx.fillRect(hx + 1.9, topY + 1.8, 2.7, 2.8);
+      ctx.fillRect(hx - 1.1, topY - 3.4, 2.2, 2.2);
+      // Arched wooden front door
+      ctx.fillStyle = '#754b2c';
+      ctx.beginPath();
+      ctx.roundRect(hx - 1.8, hy + 0.5, 3.6, 4.0, [2, 2, 0, 0]);
+      ctx.fill();
+
+      if (themeObj.windowGlow) {
+        ctx.fillStyle = 'rgba(255, 224, 130, 0.34)';
+        ctx.beginPath(); ctx.arc(hx, topY + 4, 9.5, 0, Math.PI * 2); ctx.fill();
+      }
+      // Cozy chimney smoke
+      if (hasSmoke) {
+        const t = (time * 0.55 + e + cx * 0.01) % 1;
+        ctx.fillStyle = `rgba(255, 252, 245, ${(1 - t) * 0.52})`;
+        ctx.beginPath();
+        ctx.arc(hx + 4.5 + Math.sin(t * 5) * 2.5, topY - 7 - t * 14, 1.6 + t * 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (houseXp >= 30) {
+      // LV 2: PROSPEROUS HALF-TIMBERED COTTAGE / RUMAH KAYU MAKMUR (with flower boxes!)
+      const bw = 11.2;
+      const bh = 9.4;
+      const topY = hy - bh + 4.2;
+      ctx.fillStyle = 'rgba(38, 30, 22, 0.25)';
+      ctx.fillRect(hx - bw / 2 + 2, topY + 2, bw, bh);
+      // Warm plaster walls
+      ctx.fillStyle = isDamaged ? '#b8a995' : '#f7edd8';
+      ctx.fillRect(hx - bw / 2, topY, bw, bh);
+      // Wooden Tudor timber beams
+      ctx.strokeStyle = '#744f32';
+      ctx.lineWidth = 0.85;
+      ctx.strokeRect(hx - bw / 2, topY, bw, bh);
+      ctx.beginPath();
+      ctx.moveTo(hx - bw / 2, topY + 4.5); ctx.lineTo(hx + bw / 2, topY + 4.5);
+      ctx.stroke();
+
+      // Windows + tiny flower boxes
+      ctx.fillStyle = winColor;
+      ctx.fillRect(hx - 3.8, topY + 1.4, 2.4, 2.4);
+      ctx.fillRect(hx + 1.4, topY + 1.4, 2.4, 2.4);
+      // Pink & yellow flowers under windows
+      ctx.fillStyle = '#5c8f58';
+      ctx.fillRect(hx - 4.1, topY + 3.9, 3.0, 1.0);
+      ctx.fillRect(hx + 1.1, topY + 3.9, 3.0, 1.0);
+      ctx.fillStyle = '#f8a5c2';
+      ctx.fillRect(hx - 3.6, topY + 3.5, 1.1, 0.9);
+      ctx.fillStyle = '#ffeaa7';
+      ctx.fillRect(hx + 1.9, topY + 3.5, 1.1, 0.9);
+      // Door
+      ctx.fillStyle = '#7c5233';
+      ctx.fillRect(hx - 1.4, hy + 0.8, 2.8, 3.4);
+
+      // Cozy steep gabled roof
+      ctx.fillStyle = roofColor;
+      ctx.beginPath();
+      ctx.moveTo(hx - bw / 2 - 2.0, topY + 0.6);
+      ctx.lineTo(hx, topY - 6.8);
+      ctx.lineTo(hx + bw / 2 + 2.0, topY + 0.6);
       ctx.closePath();
       ctx.fill();
       if (themeObj.windowGlow) {
-        ctx.fillStyle = 'rgba(255, 218, 118, 0.28)';
-        ctx.beginPath(); ctx.arc(hx, topY + 6, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255, 220, 120, 0.30)';
+        ctx.beginPath(); ctx.arc(hx, topY + 4.5, 7.5, 0, Math.PI * 2); ctx.fill();
+      }
+      if (hasSmoke) {
+        const t = (time * 0.6 + e + cx * 0.01) % 1;
+        ctx.fillStyle = `rgba(255, 252, 245, ${(1 - t) * 0.52})`;
+        ctx.beginPath();
+        ctx.arc(hx + 3.2 + Math.sin(t * 5) * 2.5, topY - 5 - t * 13, 1.5 + t * 2.5, 0, Math.PI * 2);
+        ctx.fill();
       }
     } else {
-      // LV 1: COZY VILLAGE COTTAGE (Rumah Desa)
+      // LV 1: COZY VILLAGE COTTAGE (Pondok Desa)
       const hw = 9.5;
       const hh = 7.2;
       ctx.fillStyle = 'rgba(38, 30, 22, 0.24)';
@@ -4911,7 +5007,8 @@
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(78, 84, 92, 0.85)';
+    // Warm medieval cobblestone path border
+    ctx.strokeStyle = 'rgba(138, 118, 92, 0.72)';
     ctx.lineWidth = 7.4;
     ctx.beginPath();
     for (let e = 0; e < 6; e++) {
@@ -4922,10 +5019,15 @@
     }
     ctx.stroke();
 
-    // Dashed lane centerlines
-    ctx.strokeStyle = 'rgba(244, 236, 206, 0.72)';
-    ctx.lineWidth = 1.0;
-    ctx.setLineDash([4, 5]);
+    // Inner warm sandy-stone cobbles
+    ctx.strokeStyle = 'rgba(218, 203, 174, 0.92)';
+    ctx.lineWidth = 5.2;
+    ctx.stroke();
+
+    // Soft stepping-stone texture dashes
+    ctx.strokeStyle = 'rgba(155, 136, 108, 0.52)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([2.5, 4.5]);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
@@ -5243,35 +5345,44 @@
       ctx.restore();
     }
 
-    // 2. Pembangkit Listrik (Power Plant / Generator Substation)
+    // 2. Balai Lentera Desa (Prosperous medieval lantern & artisan guild pavilion)
     if (dyn.powerPlant && !tile.landmark && !dyn.school) {
       ctx.save();
       ctx.translate(cx, cy);
-      // Industrial turbine hall
-      ctx.fillStyle = 'rgba(26, 34, 40, 0.25)';
-      ctx.fillRect(-9, -2, 20, 11);
-      ctx.fillStyle = '#cfd8df';
-      ctx.fillRect(-10, -4, 18, 11);
-      ctx.fillStyle = '#536778';
-      ctx.fillRect(-11, -6.5, 20, 3);
-      // Steel electricity pylon beside generator
-      ctx.strokeStyle = '#4c5b66';
-      ctx.lineWidth = 1.25;
+      // Warm stone pavilion shadow
+      ctx.fillStyle = 'rgba(34, 28, 22, 0.24)';
+      ctx.beginPath(); ctx.ellipse(2, 6, 12, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      // Stone & timber hall
+      ctx.fillStyle = '#efe2ca';
+      ctx.fillRect(-9.5, -5, 19, 11);
+      ctx.strokeStyle = '#755033';
+      ctx.lineWidth = 0.9;
+      ctx.strokeRect(-9.5, -5, 19, 11);
+      // Warm sage-emerald medieval dome roof
+      ctx.fillStyle = '#4e7d63';
       ctx.beginPath();
-      ctx.moveTo(5, 6); ctx.lineTo(8, -16); ctx.lineTo(11, 6);
-      ctx.moveTo(4, -10); ctx.lineTo(12, -10);
-      ctx.moveTo(5, -14); ctx.lineTo(11, -14);
-      ctx.stroke();
-      // Glowing electric amber bolt badge
-      ctx.fillStyle = '#ffd54f';
-      ctx.beginPath();
-      ctx.arc(-1, 1.5, 3.2, 0, Math.PI * 2);
+      ctx.moveTo(-11.5, -4.8);
+      ctx.lineTo(0, -14.5);
+      ctx.lineTo(11.5, -4.8);
+      ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#3d4d59';
-      ctx.font = 'bold 5.5px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('⚡', -1, 1.8);
+      // Glowing golden lantern cupola on top
+      if (themeObj.windowGlow) {
+        ctx.drawImage(lanternGlowSprite, -12, -26, 24, 24);
+      }
+      ctx.fillStyle = '#ffe078';
+      ctx.beginPath(); ctx.arc(0, -15.5, 3.0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c45b3b';
+      ctx.beginPath();
+      ctx.moveTo(-3.2, -17.5); ctx.lineTo(0, -21); ctx.lineTo(3.2, -17.5);
+      ctx.closePath();
+      ctx.fill();
+      // Warm glowing arch windows
+      ctx.fillStyle = themeObj.windowGlow ? '#ffea94' : '#6c807a';
+      ctx.fillRect(-6.5, -2, 3.2, 4.2);
+      ctx.fillRect(3.3, -2, 3.2, 4.2);
+      ctx.fillStyle = '#7c5233';
+      ctx.fillRect(-1.8, 0.2, 3.6, 5.8);
       ctx.restore();
     }
 
@@ -6134,13 +6245,13 @@
     const d = tile.dyn;
     const tags = [];
     if (d) {
-      if (d.school) tags.push('🏫 Sekolah');
-      if (d.powerPlant) tags.push('⚡ Pembangkit Listrik');
-      else if (d.powered) tags.push('⚡ Berlistrik');
-      if (d.houseXp && d.houseXp.some(x => x >= 65)) tags.push('🏙️ Gedung');
-      else if (d.houseXp && d.houseXp.some(x => x >= 30)) tags.push('🏗️ Ruko/Tingkat');
+      if (d.school) tags.push('🏫 Balai Belajar');
+      if (d.powerPlant) tags.push('🏮 Balai Lentera');
+      else if (d.powered) tags.push('🏮 Bercahaya');
+      if (d.houseXp && d.houseXp.some(x => x >= 65)) tags.push('🏰 Wisma Megah');
+      else if (d.houseXp && d.houseXp.some(x => x >= 30)) tags.push('🏡 Rumah Makmur');
       if (d.woodCut && d.woodCut.some(x => x >= 80)) tags.push('🏜️ Gersang');
-      if (d.damaged > 0) tags.push('🔥 Terdampak Konflik');
+      if (d.damaged > 0) tags.push('🔥 Terdampak Sengketa');
     }
     if (residents.length === 0 && workersHere.length === 0 && tags.length === 0) return;
 
@@ -6556,14 +6667,14 @@
       const eo = CIV_ERAS[clamp(state.civ.era, 0, CIV_ERAS.length - 1)];
       const civChips = [
         `${eo.icon} ${eo.name}`,
-        `💡 Teknologi: ${Math.floor(state.civ.tech)}`,
-        `🏫 Sekolah: ${state.civ.schools}`,
-        `⚡ Pembangkit: ${state.civ.powerPlants}`,
-        `🏗️ Rumah Tingkat: ${state.civ.buildingsLv2}`,
-        `🏙️ Gedung Modern: ${state.civ.buildingsLv3}`,
-        `🚗 Mobil Aktif: ${state.cars.length}`,
+        `✨ Kemakmuran: ${Math.floor(state.civ.tech)}`,
+        `🏫 Balai Belajar: ${state.civ.schools}`,
+        `🏮 Balai Lentera: ${state.civ.powerPlants}`,
+        `🏡 Rumah Makmur: ${state.civ.buildingsLv2}`,
+        `🏰 Wisma Megah: ${state.civ.buildingsLv3}`,
+        `🐴 Pedati Dagang: ${state.cars.length}`,
         `🏜️ Lahan Gersang: ${state.civ.aridWedges}`,
-        state.civ.conflictActive ? '⚔️ Sedang Konflik' : `🕊️ Damai (${state.civ.battlesHad} konflik)`,
+        state.civ.conflictActive ? '⚔️ Sedang Sengketa' : `🕊️ Damai (${state.civ.battlesHad} sengketa)`,
       ];
       civEl.innerHTML = civChips.map(c => `<span class="job-chip">${c}</span>`).join('');
     }
@@ -6801,8 +6912,6 @@
       state.camera.targetZoom = 1.0;
     } else if (key === 'f') {
       launchFestivalLanterns();
-    } else if (key === 'x') {
-      startConflict(true);
     } else if (key === '+' || key === '=') {
       state.camera.targetZoom = clamp(state.camera.targetZoom * 1.18, MIN_ZOOM, MAX_ZOOM);
     } else if (key === '-') {
@@ -6819,11 +6928,6 @@
      ========================================================================= */
   document.getElementById('btnLite').addEventListener('click', () => {
     setLiteMode(!state.liteMode, true);
-  });
-
-  document.getElementById('btnConflict').addEventListener('click', () => {
-    Sound.unlock();
-    startConflict(true);
   });
 
   document.getElementById('btnMusic').addEventListener('click', (e) => {
