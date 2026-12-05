@@ -272,7 +272,7 @@
     flex-direction: column;
     align-items: flex-end;
     gap: 10px;
-    max-width: min(360px, 55vw);
+    max-width: min(460px, 62vw);
   }
 
   .toolbar {
@@ -687,6 +687,112 @@
     color: var(--ink-soft);
   }
 
+  /* Villager Profile & Follow Card */
+  .villager-card {
+    position: fixed;
+    left: 16px;
+    bottom: 84px;
+    width: 264px;
+    max-width: calc(100vw - 32px);
+    padding: 12px 14px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 15;
+  }
+
+  .villager-card.open {
+    display: flex;
+  }
+
+  .vc-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .vc-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: var(--chip-bg);
+    border: 1.5px solid var(--panel-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    flex-shrink: 0;
+  }
+
+  .vc-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .vc-name {
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .vc-job {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--sage);
+  }
+
+  body[data-theme="malam"] .vc-job {
+    color: #93cfa0;
+  }
+
+  .vc-status {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    background: var(--chip-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 9px;
+    padding: 5px 9px;
+  }
+
+  .vc-quote {
+    font-size: 12px;
+    font-style: italic;
+    line-height: 1.4;
+    color: var(--ink);
+    margin: 0;
+  }
+
+  .vc-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .vc-btn {
+    flex: 1;
+    appearance: none;
+    border: 1.5px solid var(--panel-border);
+    background: var(--btn-bg);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .vc-btn:hover {
+    border-color: var(--accent);
+    background: var(--btn-hover);
+  }
+
+  .vc-btn.following {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
   /* Toast Notifications */
   .toast-stack {
     position: fixed;
@@ -1036,7 +1142,10 @@
   <div class="top-right">
     <div class="panel toolbar">
       <button class="icon-btn" id="btnLite" title="Mode Ringan (hemat CPU/GPU untuk laptop spek rendah)">⚡ <span class="btn-txt">Ringan</span></button>
-      <button class="icon-btn" id="btnAudio" title="Suara & Musik Santai">🔊</button>
+      <button class="icon-btn" id="btnWeather" title="Ganti Cuaca Santai (Cerah / Gerimis / Pelangi)">☀️</button>
+      <button class="icon-btn" id="btnFestival" title="Lepas Lampion Festival Desa (F)">🏮</button>
+      <button class="icon-btn active" id="btnMusic" title="Musik Latar Kalimba Santai">🎵</button>
+      <button class="icon-btn" id="btnAudio" title="Efek Suara & Hujan">🔊</button>
       <button class="icon-btn" id="btnJournal" title="Buku Catatan Lembah">📖 <span class="btn-txt">Catatan</span></button>
       <button class="icon-btn" id="btnPhoto" title="Simpan Foto Kartu Pos">📷</button>
       <button class="icon-btn" id="btnSettings" title="Pengaturan & Simpan">⚙️</button>
@@ -1058,6 +1167,23 @@
           <button class="support-copy-btn" id="btnCopySupport" title="Salin nomor GoPay / DANA">📋 Salin</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Bottom Left: Villager Profile & Follow Card -->
+  <div class="panel villager-card" id="villagerCard" role="region" aria-label="Profil Warga">
+    <div class="vc-head">
+      <div class="vc-avatar" id="vcAvatar">🌾</div>
+      <div class="vc-meta">
+        <div class="vc-name" id="vcName">Pak Budi</div>
+        <div class="vc-job" id="vcJob">Petani Gandum</div>
+      </div>
+      <button class="support-toggle" id="btnCloseVillager" title="Tutup">✕</button>
+    </div>
+    <div class="vc-status" id="vcStatus">Sedang memanen gandum</div>
+    <p class="vc-quote" id="vcQuote">"Angin sore ini pas banget buat santai."</p>
+    <div class="vc-actions">
+      <button class="vc-btn" id="btnFollowVillager">🎥 Ikuti Warga</button>
     </div>
   </div>
 
@@ -1521,8 +1647,16 @@
   const Sound = (() => {
     let ctx = null;
     let enabled = true;
+    let musicEnabled = true;
+    let musicTimer = null;
+    let rainGain = null;
+    let rainNode = null;
+    let rainTarget = 0;
+    let unlocked = false;
     // Warm D Major Pentatonic frequencies
     const SCALE = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00, 987.77];
+    const MUSIC_NOTES = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99];
+    let lastNoteIdx = 2;
 
     function init() {
       if (!ctx) {
@@ -1533,11 +1667,14 @@
       if (ctx.state === 'suspended') {
         ctx.resume().catch(() => {});
       }
+      unlocked = true;
+      if (musicEnabled && !musicTimer) scheduleNextMusicNote();
+      if (rainTarget > 0) updateRainAudio(rainTarget);
       return true;
     }
 
-    function playTone(freq, delay = 0, duration = 0.45, vol = 0.11, type = 'triangle') {
-      if (!enabled || !init()) return;
+    function playTone(freq, delay = 0, duration = 0.45, vol = 0.11, type = 'triangle', ignoreSfxToggle = false) {
+      if ((!ignoreSfxToggle && !enabled) || !init()) return;
       const t0 = ctx.currentTime + delay;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -1560,6 +1697,73 @@
 
       osc.start(t0);
       osc.stop(t0 + duration + 0.04);
+    }
+
+    function scheduleNextMusicNote() {
+      clearTimeout(musicTimer);
+      musicTimer = null;
+      if (!musicEnabled || !unlocked) return;
+      const delayMs = 1750 + Math.random() * 1950;
+      musicTimer = setTimeout(() => {
+        musicTimer = null;
+        if (!musicEnabled || !ctx || document.hidden) {
+          if (musicEnabled) scheduleNextMusicNote();
+          return;
+        }
+        // Gentle stepwise pentatonic kalimba motif
+        const step = Math.floor(Math.random() * 5) - 2;
+        lastNoteIdx = clamp(lastNoteIdx + step, 0, MUSIC_NOTES.length - 1);
+        const freq = MUSIC_NOTES[lastNoteIdx];
+        playTone(freq, 0, 1.55, 0.032, 'sine', true);
+        // Occasional warm soft fifth / bass resonance
+        if (Math.random() < 0.35) {
+          const bass = MUSIC_NOTES[Math.max(0, lastNoteIdx - 3)] * 0.5;
+          playTone(bass, 0.04, 2.2, 0.022, 'triangle', true);
+        }
+        scheduleNextMusicNote();
+      }, delayMs);
+    }
+
+    function updateRainAudio(level) {
+      rainTarget = clamp(level, 0, 1);
+      if (!unlocked || !ctx) return;
+      const targetVol = enabled ? rainTarget * 0.042 : 0;
+      if (targetVol > 0.001 && !rainNode) {
+        // Generate lightweight 2s soft pink-filtered rain noise buffer once
+        const sampleRate = ctx.sampleRate;
+        const len = sampleRate * 2;
+        const buf = ctx.createBuffer(1, len, sampleRate);
+        const data = buf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + white * 0.029;
+          b1 = 0.985 * b1 + white * 0.032;
+          b2 = 0.950 * b2 + white * 0.048;
+          data[i] = (b0 + b1 + b2 + white * 0.05) * 0.45;
+        }
+        rainNode = ctx.createBufferSource();
+        rainNode.buffer = buf;
+        rainNode.loop = true;
+
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 780;
+
+        rainGain = ctx.createGain();
+        rainGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+
+        rainNode.connect(lp);
+        lp.connect(rainGain);
+        rainGain.connect(ctx.destination);
+        rainNode.start();
+      }
+      if (rainGain) {
+        const now = ctx.currentTime;
+        rainGain.gain.cancelScheduledValues(now);
+        rainGain.gain.setValueAtTime(rainGain.gain.value, now);
+        rainGain.gain.linearRampToValueAtTime(targetVol, now + 0.8);
+      }
     }
 
     function playWoodClick(pitch = 1) {
@@ -1604,6 +1808,12 @@
       });
     }
 
+    function playLanternPop() {
+      const idx = 4 + Math.floor(Math.random() * 5);
+      playTone(SCALE[idx], 0, 0.7, 0.075, 'sine');
+      playTone(SCALE[Math.min(idx + 2, SCALE.length - 1)], 0.06, 0.85, 0.055, 'sine');
+    }
+
     function playUndo() {
       playTone(329.63, 0, 0.16, 0.06, 'sine');
       playTone(261.63, 0.06, 0.22, 0.06, 'sine');
@@ -1611,14 +1821,35 @@
 
     function setEnabled(v) {
       enabled = v;
+      updateRainAudio(rainTarget);
+    }
+
+    function setMusicEnabled(v) {
+      musicEnabled = v;
+      if (musicEnabled) {
+        init();
+        if (!musicTimer) scheduleNextMusicNote();
+      } else {
+        clearTimeout(musicTimer);
+        musicTimer = null;
+      }
+    }
+
+    function unlock() {
+      if (!unlocked) init();
     }
 
     return {
       isEnabled: () => enabled,
+      isMusicEnabled: () => musicEnabled,
       setEnabled,
+      setMusicEnabled,
+      updateRainAudio,
+      unlock,
       playPlace,
       playRotate,
       playQuestComplete,
+      playLanternPop,
       playUndo,
     };
   })();
@@ -1660,8 +1891,21 @@
     },
     hoverHex: null,       // { q, r }
     hoverPlacedKey: null, // key of hovered placed tile for villager inspection
+    selectedVillagerId: null,
+    followVillagerId: null,
     previewRotAnim: 0,    // smooth visual rotation offset in radians
     villagers: [],        // living residents tied to village cottages
+    animals: [],          // biome wildlife (sheep, rabbits/deer, ducks)
+    riverBoats: [],       // wooden sampans gliding on connected rivers
+    lanterns: [],         // floating festival lanterns
+    lastFestivalScore: 0,
+    weather: {
+      type: 'cerah',      // 'cerah' | 'gerimis' | 'pelangi'
+      timer: 65,
+      rainAlpha: 0,
+      rainbowAlpha: 0,
+      drops: [],
+    },
     particles: [],
     floatingTexts: [],
     clouds: [],
@@ -2026,6 +2270,14 @@
     }
 
     Sound.playPlace(evalRes.matches, evalRes.isPerfect);
+
+    // Trigger joyful sky lantern festival every 500 Harmoni milestone!
+    const festStage = Math.floor(state.score / 500);
+    if (festStage > state.lastFestivalScore) {
+      state.lastFestivalScore = festStage;
+      launchFestivalLanterns(`🏮 Festival ${festStage * 500} Harmoni! Klik lampion terbang untuk bonus!`);
+    }
+
     updateUI();
     saveGame();
 
@@ -2119,6 +2371,11 @@
     state.camera.targetZoom = 1.05;
 
     state.villagers = [];
+    state.animals = [];
+    state.riverBoats = [];
+    state.lanterns = [];
+    state.lastFestivalScore = 0;
+    closeVillagerCard();
     syncVillagers(true);
 
     updateUI();
@@ -2169,6 +2426,11 @@
     state.undoStack = [];
     rebuildFrontier();
     state.villagers = [];
+    state.animals = [];
+    state.riverBoats = [];
+    state.lanterns = [];
+    state.lastFestivalScore = Math.floor(state.score / 500);
+    closeVillagerCard();
     syncVillagers(true);
     ensureQueue(4);
     updateUI();
@@ -2271,6 +2533,55 @@
   const SKIN_TONES = ['#f5d2b3', '#e8ba93', '#d6a076', '#f2c7a5'];
   const HAIR_COLORS = ['#4a3525', '#2d231d', '#7c5333', '#9e6b3f'];
   const NEIGHBOR_EMOTES = ['💬', '☕', '🎵', '💛'];
+  const UMBRELLA_COLORS = ['#e06d53', '#4b9cd3', '#e8b648', '#6da874', '#c97ba8', '#7d8cc4'];
+  const VILLAGER_NAMES = [
+    'Pak Budi', 'Bu Sari', 'Mas Raka', 'Mbak Nisa', 'Pak Joko', 'Bu Dewi',
+    'Kang Arif', 'Teh Maya', 'Pak Hendra', 'Bu Rina', 'Mas Dimas', 'Mbak Lestari',
+    'Pak Slamet', 'Bu Wati', 'Mas Bagas', 'Mbak Ayu', 'Pak Agus', 'Bu Tuti',
+    'Mas Fajar', 'Mbak Citra', 'Pak Darman', 'Bu Ratna', 'Mas Galih', 'Mbak Indah',
+  ];
+  const JOB_QUOTES = {
+    lumberjack: [
+      'Aroma pinus hari ini bikin kerja terasa ringan.',
+      'Kayu cukup buat menghangatkan perapian seluruh desa.',
+      'Kalau capek nebang, tinggal duduk dengar suara angin.',
+    ],
+    fisher: [
+      'Air sungainya jernih banget, ikannya pasti betah.',
+      'Dapat ikan atau tidak, yang penting hatinya tenang.',
+      'Suara gemericik air di sini paling enak buat santai.',
+    ],
+    farmer: [
+      'Gandumnya mulai menguning, sebentar lagi panen raya!',
+      'Angin menyapu ladang emas — pemandangan favoritku.',
+      'Roti hangat dari hasil ladang sendiri paling nikmat.',
+    ],
+    miller: [
+      'Kincir anginnya berputar halus sekali hari ini.',
+      'Tepung segar siap dikirim ke dapur tetangga!',
+    ],
+    gardener: [
+      'Bunga-bunga di sini mekar lebih cerah kalau sering disapa.',
+      'Kelopak yang jatuh tertiup angin rasanya seperti mimpi.',
+    ],
+    keeper: [
+      'Semua sudut lembah tampak damai dan aman hari ini.',
+      'Pemandangan dari menara selalu bikin lupa lelah.',
+    ],
+    forager: [
+      'Padang rumput ini penuh bunga liar yang wangi.',
+      'Sekalian jalan santai sambil menyapa domba di rumput.',
+    ],
+    neighbor: [
+      'Mampir sebentar ke beranda tetangga sambil ngopi hangat.',
+      'Desa kecil kita makin ramai dan akrab ya!',
+    ],
+  };
+  const RAIN_QUOTES = [
+    'Hujan gerimis begini paling enak sambil minum teh hangat.',
+    'Untung bawa payung! Bau tanah basahnya seger banget.',
+    'Rintik hujannya bikin lembah terasa makin adem.',
+  ];
 
   function getWedgeAnchor(tile, e, ratio = 0.56) {
     const c = hexToPixel(tile.q, tile.r);
@@ -2547,6 +2858,9 @@
 
           nextList.push({
             id: h.id,
+            name: VILLAGER_NAMES[seed % VILLAGER_NAMES.length],
+            quoteIdx: (seed >>> 5) % 6,
+            umbrellaColor: UMBRELLA_COLORS[(seed >>> 9) % UMBRELLA_COLORS.length],
             tileKey,
             wedge: h.wedge,
             homeX,
@@ -2577,6 +2891,11 @@
     }
 
     state.villagers = nextList;
+    if (state.selectedVillagerId && !state.villagers.some(v => v.id === state.selectedVillagerId)) {
+      closeVillagerCard();
+    }
+    syncAmbientAnimals();
+    syncRiverBoats();
   }
 
   function updateVillagers(dt) {
@@ -2687,6 +3006,640 @@
         }
       }
     }
+  }
+
+  /* =========================================================================
+     BIOME WILDLIFE (Sheep on Grass, Rabbits in Forest, Ducks on Rivers)
+     ========================================================================= */
+  function quadBezier(p0, p1, p2, t) {
+    const u = 1 - t;
+    return {
+      x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+      y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y,
+    };
+  }
+
+  function syncAmbientAnimals() {
+    const existing = new Map();
+    for (const a of state.animals) existing.set(a.id, a);
+
+    const next = [];
+    const MAX_ANIMALS = 68;
+    const tiles = Array.from(state.tiles.values()).sort((a, b) => a.q - b.q || a.r - b.r);
+
+    for (const tile of tiles) {
+      if (next.length >= MAX_ANIMALS) break;
+      const tileKey = keyOf(tile.q, tile.r);
+      const c = hexToPixel(tile.q, tile.r);
+      const rand = mulberry32(((tile.seed || 777) ^ 0x51a9c3) >>> 0);
+
+      // 1. Duck gliding on river tiles
+      const riverEdges = [];
+      for (let e = 0; e < 6; e++) if (tile.edges[e] === 'river') riverEdges.push(e);
+      if (riverEdges.length >= 1 && rand() < 0.55) {
+        const id = `${tileKey}:duck`;
+        const prev = existing.get(id);
+        if (prev) {
+          next.push(prev);
+        } else {
+          const p0 = edgeMidpoint(c.x, c.y, HEX_R * 0.86, riverEdges[0]);
+          const p2 = riverEdges.length >= 2
+            ? edgeMidpoint(c.x, c.y, HEX_R * 0.86, riverEdges[1])
+            : { x: c.x, y: c.y };
+          const t0 = rand();
+          const pt = quadBezier(p0, c, p2, t0);
+          next.push({
+            id, kind: 'duck', tileKey,
+            p0, p1: c, p2,
+            t: t0, dir: rand() < 0.5 ? 1 : -1,
+            x: pt.x, y: pt.y,
+            facing: 1, phase: rand() * 6, speed: 0.14 + rand() * 0.08,
+          });
+        }
+      }
+
+      // 2. Sheep grazing on grass meadow
+      const grassEdges = [];
+      for (let e = 0; e < 6; e++) if (tile.edges[e] === 'grass') grassEdges.push(e);
+      if (grassEdges.length >= 2 && rand() < 0.55 && next.length < MAX_ANIMALS) {
+        const id = `${tileKey}:sheep`;
+        const prev = existing.get(id);
+        if (prev) {
+          next.push(prev);
+        } else {
+          const e = grassEdges[Math.floor(rand() * grassEdges.length)];
+          const anc = getWedgeAnchor(tile, e, 0.52);
+          next.push({
+            id, kind: 'sheep', tileKey,
+            homeX: anc.x, homeY: anc.y,
+            x: anc.x + (rand() - 0.5) * 6, y: anc.y + (rand() - 0.5) * 6,
+            tx: anc.x, ty: anc.y,
+            facing: rand() < 0.5 ? 1 : -1,
+            phase: rand() * 6, timer: 1.5 + rand() * 3, moving: false,
+          });
+        }
+      }
+
+      // 3. Cute forest rabbit / fawn hopping in pine woods
+      const forestEdges = [];
+      for (let e = 0; e < 6; e++) if (tile.edges[e] === 'forest') forestEdges.push(e);
+      if (forestEdges.length >= 2 && rand() < 0.48 && next.length < MAX_ANIMALS) {
+        const id = `${tileKey}:rabbit`;
+        const prev = existing.get(id);
+        if (prev) {
+          next.push(prev);
+        } else {
+          const e = forestEdges[Math.floor(rand() * forestEdges.length)];
+          const anc = getWedgeAnchor(tile, e, 0.52);
+          next.push({
+            id, kind: 'rabbit', tileKey,
+            homeX: anc.x, homeY: anc.y,
+            x: anc.x, y: anc.y,
+            tx: anc.x, ty: anc.y,
+            facing: rand() < 0.5 ? 1 : -1,
+            phase: rand() * 6, timer: 1.2 + rand() * 2.5, moving: false,
+          });
+        }
+      }
+    }
+    state.animals = next;
+  }
+
+  function updateAnimals(dt) {
+    for (const a of state.animals) {
+      if (a.kind === 'duck') {
+        a.t += a.dir * a.speed * dt;
+        if (a.t >= 0.92) { a.t = 0.92; a.dir = -1; }
+        else if (a.t <= 0.08) { a.t = 0.08; a.dir = 1; }
+        const pt = quadBezier(a.p0, a.p1, a.p2, a.t);
+        if (Math.abs(pt.x - a.x) > 0.05) a.facing = pt.x >= a.x ? 1 : -1;
+        a.x = pt.x;
+        a.y = pt.y;
+        a.phase += dt * 4;
+      } else {
+        a.timer -= dt;
+        if (a.moving) {
+          const dx = a.tx - a.x;
+          const dy = a.ty - a.y;
+          const dist = Math.hypot(dx, dy);
+          const spd = a.kind === 'rabbit' ? 14 : 6.5;
+          a.phase += dt * (a.kind === 'rabbit' ? 13 : 6);
+          if (Math.abs(dx) > 0.2) a.facing = dx >= 0 ? 1 : -1;
+          if (dist <= spd * dt + 0.8) {
+            a.x = a.tx; a.y = a.ty;
+            a.moving = false;
+            a.timer = a.kind === 'rabbit' ? (1.8 + Math.random() * 2.6) : (2.6 + Math.random() * 3.8);
+          } else {
+            a.x += (dx / dist) * spd * dt;
+            a.y += (dy / dist) * spd * dt;
+          }
+        } else {
+          a.phase += dt * 2.4;
+          if (a.timer <= 0) {
+            const ang = Math.random() * Math.PI * 2;
+            const rad = a.kind === 'rabbit' ? (5 + Math.random() * 8) : (4 + Math.random() * 7);
+            a.tx = a.homeX + Math.cos(ang) * rad;
+            a.ty = a.homeY + Math.sin(ang) * rad;
+            a.moving = true;
+          }
+        }
+      }
+    }
+  }
+
+  function drawAnimals() {
+    if (state.animals.length === 0) return;
+    const halfW = (viewW / state.camera.zoom) * 0.56 + 24;
+    const halfH = (viewH / state.camera.zoom) * 0.56 + 24;
+
+    for (const a of state.animals) {
+      if (Math.abs(a.x - state.camera.x) > halfW || Math.abs(a.y - state.camera.y) > halfH) continue;
+      ctx.save();
+      if (a.kind === 'duck') {
+        const bob = Math.sin(a.phase) * 0.45;
+        // Subtle water wake
+        ctx.strokeStyle = 'rgba(235, 252, 255, 0.52)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(a.x - a.facing * 2.5, a.y + 0.5);
+        ctx.lineTo(a.x - a.facing * 6, a.y - 1.4);
+        ctx.moveTo(a.x - a.facing * 2.5, a.y + 0.5);
+        ctx.lineTo(a.x - a.facing * 6, a.y + 2.4);
+        ctx.stroke();
+        // Body
+        ctx.fillStyle = '#fff9e6';
+        ctx.beginPath();
+        ctx.ellipse(a.x, a.y + bob, 2.7, 1.7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Head
+        ctx.fillStyle = '#fff5cc';
+        ctx.beginPath();
+        ctx.arc(a.x + a.facing * 2.0, a.y - 1.5 + bob, 1.35, 0, Math.PI * 2);
+        ctx.fill();
+        // Orange beak
+        ctx.fillStyle = '#e88b35';
+        ctx.beginPath();
+        ctx.ellipse(a.x + a.facing * 3.3, a.y - 1.3 + bob, 0.9, 0.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (a.kind === 'sheep') {
+        const hop = a.moving ? Math.abs(Math.sin(a.phase)) * 0.8 : 0;
+        const graze = !a.moving ? Math.max(0, Math.sin(a.phase * 0.7)) * 0.9 : 0;
+        // Shadow
+        ctx.fillStyle = 'rgba(20, 32, 20, 0.22)';
+        ctx.beginPath(); ctx.ellipse(a.x, a.y + 1.4, 3.6, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+        // Little legs
+        ctx.fillStyle = '#3b332d';
+        ctx.fillRect(a.x - 2.2, a.y - 0.5, 0.9, 1.9);
+        ctx.fillRect(a.x + 1.2, a.y - 0.5, 0.9, 1.9);
+        // Fluffy wool cloud body
+        ctx.fillStyle = '#fbf8f0';
+        ctx.beginPath();
+        ctx.arc(a.x - 1.4, a.y - 2.0 - hop, 2.2, 0, Math.PI * 2);
+        ctx.arc(a.x + 0.9, a.y - 2.3 - hop, 2.3, 0, Math.PI * 2);
+        ctx.arc(a.x, a.y - 1.3 - hop, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(90, 82, 70, 0.35)';
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+        // Dark cute face
+        ctx.fillStyle = '#423832';
+        ctx.beginPath();
+        ctx.ellipse(a.x + a.facing * 3.0, a.y - 1.9 - hop + graze, 1.4, 1.15, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (a.kind === 'rabbit') {
+        const hop = a.moving ? Math.abs(Math.sin(a.phase)) * 2.5 : 0;
+        ctx.fillStyle = 'rgba(20, 32, 20, 0.22)';
+        ctx.beginPath(); ctx.ellipse(a.x, a.y + 1.0, 2.2, 1.0, 0, 0, Math.PI * 2); ctx.fill();
+        // Warm cinnamon body
+        ctx.fillStyle = '#a87b58';
+        ctx.beginPath();
+        ctx.ellipse(a.x, a.y - 1.2 - hop, 2.2, 1.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Fluffy white tail
+        ctx.fillStyle = '#faf5eb';
+        ctx.beginPath();
+        ctx.arc(a.x - a.facing * 2.1, a.y - 1.4 - hop, 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        // Head + ears
+        ctx.fillStyle = '#b98b66';
+        ctx.beginPath();
+        ctx.arc(a.x + a.facing * 1.6, a.y - 2.2 - hop, 1.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(a.x + a.facing * 1.1, a.y - 4.7 - hop, 0.7, 2.0);
+        ctx.fillRect(a.x + a.facing * 1.9, a.y - 4.5 - hop, 0.7, 1.8);
+      }
+      ctx.restore();
+    }
+  }
+
+  /* =========================================================================
+     RIVER SAMPANS (Tiny wooden boats gliding on connected rivers)
+     ========================================================================= */
+  function syncRiverBoats() {
+    const visited = new Set();
+    const nextBoats = [];
+    const MAX_RIVER_BOATS = 12;
+
+    for (const [k, tile] of state.tiles.entries()) {
+      if (visited.has(k) || !tile.edges.includes('river')) continue;
+      const group = getConnectedBiomeGroup(k, 'river');
+      for (const gk of group) visited.add(gk);
+      if (group.size < 2 || nextBoats.length >= MAX_RIVER_BOATS) continue;
+
+      // Build a simple connected polyline through this river group
+      const keys = Array.from(group);
+      const ordered = [keys[0]];
+      const used = new Set([keys[0]]);
+      let curr = keys[0];
+      while (ordered.length < Math.min(keys.length, 8)) {
+        const ct = state.tiles.get(curr);
+        let found = null;
+        for (let e = 0; e < 6; e++) {
+          if (ct.edges[e] !== 'river') continue;
+          const nk = keyOf(ct.q + DIRS[e].dq, ct.r + DIRS[e].dr);
+          if (used.has(nk) || !group.has(nk)) continue;
+          const nt = state.tiles.get(nk);
+          if (nt && nt.edges[(e + 3) % 6] === 'river') {
+            found = nk;
+            break;
+          }
+        }
+        if (!found) break;
+        ordered.push(found);
+        used.add(found);
+        curr = found;
+      }
+
+      if (ordered.length >= 2) {
+        const pts = ordered.map(ok => {
+          const ot = state.tiles.get(ok);
+          return hexToPixel(ot.q, ot.r);
+        });
+        const id = `sampan:${ordered[0]}`;
+        const prev = state.riverBoats.find(b => b.id === id);
+        nextBoats.push({
+          id,
+          pts,
+          seg: prev ? clamp(prev.seg, 0, pts.length - 2) : 0,
+          t: prev ? prev.t : Math.random(),
+          dir: prev ? prev.dir : 1,
+          x: pts[0].x,
+          y: pts[0].y,
+          angle: 0,
+          speed: 14,
+        });
+      }
+    }
+    state.riverBoats = nextBoats;
+  }
+
+  function updateRiverBoats(dt) {
+    for (const b of state.riverBoats) {
+      if (b.pts.length < 2) continue;
+      const a = b.pts[b.seg];
+      const c = b.pts[b.seg + 1];
+      const segLen = Math.hypot(c.x - a.x, c.y - a.y) || 1;
+      b.t += (b.dir * b.speed * dt) / segLen;
+      if (b.t >= 1) {
+        if (b.seg < b.pts.length - 2) { b.seg++; b.t = 0; }
+        else { b.t = 1; b.dir = -1; }
+      } else if (b.t <= 0) {
+        if (b.seg > 0) { b.seg--; b.t = 1; }
+        else { b.t = 0; b.dir = 1; }
+      }
+      const pA = b.pts[b.seg];
+      const pB = b.pts[b.seg + 1];
+      b.x = lerp(pA.x, pB.x, b.t);
+      b.y = lerp(pA.y, pB.y, b.t);
+      b.angle = Math.atan2((pB.y - pA.y) * b.dir, (pB.x - pA.x) * b.dir);
+    }
+  }
+
+  function drawRiverBoats() {
+    if (state.riverBoats.length === 0) return;
+    const halfW = (viewW / state.camera.zoom) * 0.56 + 24;
+    const halfH = (viewH / state.camera.zoom) * 0.56 + 24;
+
+    for (const b of state.riverBoats) {
+      if (Math.abs(b.x - state.camera.x) > halfW || Math.abs(b.y - state.camera.y) > halfH) continue;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.angle);
+      // Wake
+      ctx.strokeStyle = 'rgba(235, 252, 255, 0.55)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(-6, 0); ctx.lineTo(-11, -2.5);
+      ctx.moveTo(-6, 0); ctx.lineTo(-11, 2.5);
+      ctx.stroke();
+      // Wooden sampan hull
+      ctx.fillStyle = '#7e5232';
+      ctx.beginPath();
+      ctx.moveTo(7, 0);
+      ctx.quadraticCurveTo(2, 3.2, -6.5, 2.0);
+      ctx.lineTo(-6.5, -2.0);
+      ctx.quadraticCurveTo(2, -3.2, 7, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#a67449';
+      ctx.fillRect(-3.5, -1.5, 6.5, 3.0);
+      // Tiny straw-hat boatman
+      ctx.fillStyle = '#ebd08a';
+      ctx.beginPath();
+      ctx.arc(-1, 0, 2.0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /* =========================================================================
+     DYNAMIC COZY WEATHER (Cerah, Gerimis + Payung, Pelangi)
+     ========================================================================= */
+  function initWeatherDrops() {
+    state.weather.drops = [];
+    for (let i = 0; i < 68; i++) {
+      state.weather.drops.push({
+        x: Math.random() * 1400,
+        y: Math.random() * 900,
+        len: 9 + Math.random() * 8,
+        speed: 340 + Math.random() * 140,
+      });
+    }
+  }
+
+  function setWeather(type, notify = false) {
+    state.weather.type = type;
+    if (type === 'cerah') {
+      state.weather.timer = 55 + Math.random() * 40;
+      Sound.updateRainAudio(0);
+    } else if (type === 'gerimis') {
+      state.weather.timer = 28 + Math.random() * 16;
+      Sound.updateRainAudio(1);
+    } else if (type === 'pelangi') {
+      state.weather.timer = 18 + Math.random() * 10;
+      Sound.updateRainAudio(0);
+    }
+    const btn = document.getElementById('btnWeather');
+    if (btn) {
+      btn.textContent = type === 'gerimis' ? '🌦️' : (type === 'pelangi' ? '🌈' : '☀️');
+    }
+    if (notify) {
+      const labels = {
+        cerah: '☀️ Langit kembali cerah di Lembah Santai',
+        gerimis: '🌦️ Hujan gerimis turun... warga membuka payung',
+        pelangi: '🌈 Pelangi lembut muncul di atas lembah!',
+      };
+      showToast(labels[type]);
+    }
+  }
+
+  function cycleWeather() {
+    const order = ['cerah', 'gerimis', 'pelangi'];
+    const next = order[(order.indexOf(state.weather.type) + 1) % order.length];
+    setWeather(next, true);
+  }
+
+  function updateWeather(dt) {
+    const w = state.weather;
+    w.timer -= dt;
+    if (w.timer <= 0) {
+      if (w.type === 'cerah') setWeather('gerimis', false);
+      else if (w.type === 'gerimis') setWeather('pelangi', false);
+      else setWeather('cerah', false);
+    }
+
+    const targetRain = w.type === 'gerimis' ? 1 : 0;
+    const targetRainbow = w.type === 'pelangi' ? 1 : 0;
+    w.rainAlpha = lerp(w.rainAlpha, targetRain, Math.min(1, dt * 1.6));
+    w.rainbowAlpha = lerp(w.rainbowAlpha, targetRainbow, Math.min(1, dt * 1.1));
+
+    if (w.rainAlpha > 0.02) {
+      const count = state.liteMode ? 24 : w.drops.length;
+      for (let i = 0; i < count; i++) {
+        const d = w.drops[i];
+        d.x -= d.speed * 0.22 * dt;
+        d.y += d.speed * dt;
+        if (d.y > viewH + 20) {
+          d.y = -20;
+          d.x = Math.random() * (viewW + 160);
+        }
+        if (d.x < -30) d.x = viewW + 40;
+      }
+    }
+  }
+
+  function drawWeatherAndRainbow() {
+    const w = state.weather;
+
+    // Gentle pastel rainbow arc after rain
+    if (w.rainbowAlpha > 0.015) {
+      ctx.save();
+      const cx = viewW * 0.5;
+      const cy = viewH * 0.62;
+      const baseR = Math.min(viewW, viewH) * 0.54;
+      const bands = ['#f28b82', '#f7b267', '#f7e07e', '#98d8a2', '#8ecae6', '#b8a9e3'];
+      ctx.globalAlpha = w.rainbowAlpha * (state.theme === 'malam' ? 0.14 : 0.24);
+      ctx.lineWidth = 7;
+      for (let i = 0; i < bands.length; i++) {
+        ctx.strokeStyle = bands[i];
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseR - i * 6.5, Math.PI * 1.12, Math.PI * 1.88);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Soft misty drizzle streaks batched into ONE stroke call
+    if (w.rainAlpha > 0.02) {
+      ctx.save();
+      ctx.fillStyle = `rgba(40, 68, 86, ${w.rainAlpha * 0.09})`;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      ctx.strokeStyle = state.theme === 'malam'
+        ? `rgba(185, 222, 245, ${w.rainAlpha * 0.34})`
+        : `rgba(240, 250, 255, ${w.rainAlpha * 0.44})`;
+      ctx.lineWidth = 1.25;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      const count = state.liteMode ? 24 : w.drops.length;
+      for (let i = 0; i < count; i++) {
+        const d = w.drops[i];
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x - d.len * 0.22, d.y + d.len);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /* =========================================================================
+     FESTIVAL LANTERNS (Floating glowing sky lanterns you can click!)
+     ========================================================================= */
+  function launchFestivalLanterns(customMsg = null) {
+    const origins = state.villagers.length > 0
+      ? state.villagers.map(v => ({ x: v.homeX, y: v.homeY - 6 }))
+      : Array.from(state.tiles.values()).map(t => hexToPixel(t.q, t.r));
+    if (origins.length === 0) return;
+
+    const count = clamp(8 + Math.floor(origins.length * 0.6), 8, 16);
+    const colors = ['#ffbe55', '#ff945e', '#ffd978', '#ffad75'];
+    for (let i = 0; i < count; i++) {
+      const o = origins[i % origins.length];
+      state.lanterns.push({
+        id: state.nextId++,
+        x: o.x + (Math.random() - 0.5) * 28,
+        y: o.y - Math.random() * 14,
+        vy: 15 + Math.random() * 11,
+        swayPhase: Math.random() * Math.PI * 2,
+        swayAmp: 7 + Math.random() * 8,
+        size: 4.5 + Math.random() * 2.2,
+        color: colors[i % colors.length],
+        life: 16 + Math.random() * 8,
+        maxLife: 24,
+      });
+    }
+    showToast(customMsg || '🏮 Festival Lampion! Klik lampion terbang untuk bonus Harmoni');
+    Sound.playQuestComplete();
+  }
+
+  function updateLanterns(dt) {
+    for (let i = state.lanterns.length - 1; i >= 0; i--) {
+      const l = state.lanterns[i];
+      l.life -= dt;
+      if (l.life <= 0) { state.lanterns.splice(i, 1); continue; }
+      l.y -= l.vy * dt;
+      l.swayPhase += dt * 1.4;
+      l.x += Math.sin(l.swayPhase) * l.swayAmp * dt;
+    }
+  }
+
+  function drawLanterns() {
+    if (state.lanterns.length === 0) return;
+    for (const l of state.lanterns) {
+      const a = clamp(Math.min(l.life / 2.2, (l.maxLife - l.life) / 0.8 + 0.25), 0, 1);
+      ctx.save();
+      ctx.globalAlpha = a;
+      // Soft halo using pre-rendered lanternGlowSprite
+      ctx.drawImage(lanternGlowSprite, l.x - 16, l.y - 16, 32, 32);
+      // Paper lantern body
+      ctx.fillStyle = l.color;
+      ctx.beginPath();
+      ctx.roundRect(l.x - l.size * 0.72, l.y - l.size, l.size * 1.44, l.size * 1.9, 2.5);
+      ctx.fill();
+      // Warm inner flame core
+      ctx.fillStyle = '#fff9d6';
+      ctx.beginPath();
+      ctx.arc(l.x, l.y + l.size * 0.2, l.size * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function tryPopLanternAt(wx, wy) {
+    const hitR = 16 / Math.sqrt(Math.max(0.5, state.camera.zoom));
+    for (let i = state.lanterns.length - 1; i >= 0; i--) {
+      const l = state.lanterns[i];
+      if (Math.hypot(l.x - wx, l.y - wy) <= Math.max(11, hitR)) {
+        state.lanterns.splice(i, 1);
+        state.score += 15;
+        spawnBurst(l.x, l.y, '#ffd166', 14);
+        addFloatingText(l.x, l.y - 10, '🏮 +15 Harmoni', '#ffe082');
+        Sound.playLanternPop();
+        document.getElementById('scoreVal').textContent = state.score.toLocaleString('id-ID');
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /* =========================================================================
+     VILLAGER PROFILE CARD & FOLLOW CAMERA
+     ========================================================================= */
+  function getVillagerActivityLabel(v) {
+    const job = VILLAGER_JOBS[v.jobId] || VILLAGER_JOBS.neighbor;
+    const raining = state.weather.type === 'gerimis';
+    if (v.state === 'working') {
+      return `${raining ? '☂️ ' : ''}Sedang ${job.verb}`;
+    }
+    if (v.state === 'walking_to_work') {
+      return `${raining ? '☂️ ' : ''}Berjalan menuju lokasi kerja`;
+    }
+    if (v.state === 'walking_home') {
+      return `${raining ? '☂️ ' : ''}Pulang membawa hasil ${job.carryIcon}`;
+    }
+    return 'Beristirahat santai di beranda rumah';
+  }
+
+  function refreshVillagerCard() {
+    const card = document.getElementById('villagerCard');
+    if (!state.selectedVillagerId) {
+      card.classList.remove('open');
+      return;
+    }
+    const v = state.villagers.find(item => item.id === state.selectedVillagerId);
+    if (!v) {
+      closeVillagerCard();
+      return;
+    }
+    const job = VILLAGER_JOBS[v.jobId] || VILLAGER_JOBS.neighbor;
+    document.getElementById('vcAvatar').textContent = job.icon;
+    document.getElementById('vcName').textContent = v.name || 'Warga Lembah';
+    document.getElementById('vcJob').textContent = job.title;
+    document.getElementById('vcStatus').textContent = getVillagerActivityLabel(v);
+
+    const pool = state.weather.type === 'gerimis'
+      ? RAIN_QUOTES
+      : (JOB_QUOTES[v.jobId] || JOB_QUOTES.neighbor);
+    document.getElementById('vcQuote').textContent = `"${pool[v.quoteIdx % pool.length]}"`;
+
+    const followBtn = document.getElementById('btnFollowVillager');
+    const isFollowing = state.followVillagerId === v.id;
+    followBtn.classList.toggle('following', isFollowing);
+    followBtn.textContent = isFollowing ? '⏹️ Berhenti Mengikuti' : '🎥 Ikuti Warga';
+    card.classList.add('open');
+  }
+
+  function selectVillager(v) {
+    state.selectedVillagerId = v.id;
+    refreshVillagerCard();
+  }
+
+  function closeVillagerCard() {
+    state.selectedVillagerId = null;
+    state.followVillagerId = null;
+    document.getElementById('villagerCard')?.classList.remove('open');
+  }
+
+  function toggleFollowSelectedVillager() {
+    if (!state.selectedVillagerId) return;
+    if (state.followVillagerId === state.selectedVillagerId) {
+      state.followVillagerId = null;
+      showToast('🎥 Berhenti mengikuti warga');
+    } else {
+      state.followVillagerId = state.selectedVillagerId;
+      const v = state.villagers.find(item => item.id === state.followVillagerId);
+      if (v) {
+        state.camera.targetX = v.x;
+        state.camera.targetY = v.y;
+        if (state.camera.targetZoom < 3.2) state.camera.targetZoom = 3.4;
+        showToast(`🎥 Mengikuti ${v.name} — geser kamera kapan saja untuk berhenti`);
+      }
+    }
+    refreshVillagerCard();
+  }
+
+  function findVillagerAtWorld(wx, wy) {
+    const hitR = clamp(15 / Math.sqrt(Math.max(0.5, state.camera.zoom)), 9, 20);
+    let best = null;
+    let bestDist = hitR;
+    for (const v of state.villagers) {
+      const d = Math.hypot(v.x - wx, (v.y - 4) - wy);
+      if (d < bestDist) {
+        bestDist = d;
+        best = v;
+      }
+    }
+    return best;
   }
 
   /* =========================================================================
@@ -2916,6 +3869,40 @@
       ctx.beginPath(); ctx.arc(cx, cy, r * 0.23, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#53a5ba';
       ctx.beginPath(); ctx.arc(cx, cy, r * 0.17, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Cozy wooden plank bridge when village or wheat shares a 2-edge river tile
+    if (mids.length === 2 && (edges.includes('village') || edges.includes('wheat'))) {
+      const m0 = mids[0];
+      const m1 = mids[1];
+      const bx = 0.25 * m0.x + 0.5 * cx + 0.25 * m1.x;
+      const by = 0.25 * m0.y + 0.5 * cy + 0.25 * m1.y;
+      const ang = Math.atan2(m1.y - m0.y, m1.x - m0.x);
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(ang);
+      const bw = r * 0.22; // along river
+      const bl = r * 0.36; // across river
+      // Soft bridge shadow on water
+      ctx.fillStyle = 'rgba(20, 48, 58, 0.25)';
+      ctx.fillRect(-bw / 2 + 1.5, -bl / 2 + 1.5, bw, bl);
+      // Wooden deck
+      ctx.fillStyle = '#9e6f45';
+      ctx.fillRect(-bw / 2, -bl / 2, bw, bl);
+      // Plank dividers
+      ctx.strokeStyle = '#6f4a2b';
+      ctx.lineWidth = 0.9;
+      for (let py = -bl / 2 + 3.2; py < bl / 2 - 1; py += 3.5) {
+        ctx.beginPath(); ctx.moveTo(-bw / 2, py); ctx.lineTo(bw / 2, py); ctx.stroke();
+      }
+      // Twin side railings
+      ctx.strokeStyle = '#5c3b20';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-bw / 2, -bl / 2); ctx.lineTo(-bw / 2, bl / 2);
+      ctx.moveTo(bw / 2, -bl / 2); ctx.lineTo(bw / 2, bl / 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     if (staticOnly) return;
@@ -3692,6 +4679,16 @@
         ctx.drawImage(lanternGlowSprite, vx - 12, bodyY - 15, 24, 24);
       }
 
+      // Golden selection / follow highlight ring
+      if (v.id === state.selectedVillagerId) {
+        const pulse = 5.4 + Math.sin(state.time * 4) * 0.7;
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(vx, vy + 0.8, pulse, pulse * 0.48, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // Fishing rod & water ripple while fishing at river
       if (isWorking && v.jobId === 'fisher') {
         const rodTipX = lerp(vx, v.faceX, 0.72);
@@ -3863,6 +4860,26 @@
         }
       }
 
+      // Cute colorful umbrella when it's raining outside!
+      if (state.weather.rainAlpha > 0.32 && v.state !== 'at_home') {
+        const ux = vx + v.facing * 0.8;
+        const uy = bodyY - 12.6;
+        ctx.strokeStyle = '#5a4332';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(ux + v.facing * 1.2, bodyY - 4.2);
+        ctx.lineTo(ux, uy);
+        ctx.stroke();
+        ctx.fillStyle = v.umbrellaColor || '#e06d53';
+        ctx.beginPath();
+        ctx.arc(ux, uy + 1.8, 5.2, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(32, 24, 20, 0.35)';
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      }
+
       // Brief floating micro-emote bubble
       if (v.emote) {
         const a = clamp(v.emote.life / Math.min(0.45, v.emote.maxLife), 0, 1);
@@ -3945,10 +4962,27 @@
 
     // Keyboard camera panning
     const panSpeed = (480 / state.camera.zoom) * dt;
+    const keyPanning = keysDown.has('w') || keysDown.has('arrowup') || keysDown.has('s') || keysDown.has('arrowdown') || keysDown.has('a') || keysDown.has('arrowleft') || keysDown.has('d') || keysDown.has('arrowright');
+    if (keyPanning && state.followVillagerId) {
+      state.followVillagerId = null;
+      refreshVillagerCard();
+    }
     if (keysDown.has('w') || keysDown.has('arrowup')) state.camera.targetY -= panSpeed;
     if (keysDown.has('s') || keysDown.has('arrowdown')) state.camera.targetY += panSpeed;
     if (keysDown.has('a') || keysDown.has('arrowleft')) state.camera.targetX -= panSpeed;
     if (keysDown.has('d') || keysDown.has('arrowright')) state.camera.targetX += panSpeed;
+
+    // Follow camera tracks selected villager gently
+    if (state.followVillagerId && !isDragging) {
+      const fv = state.villagers.find(v => v.id === state.followVillagerId);
+      if (fv) {
+        state.camera.targetX = fv.x;
+        state.camera.targetY = fv.y;
+      } else {
+        state.followVillagerId = null;
+        refreshVillagerCard();
+      }
+    }
 
     if (!state.liteMode) {
       // Clouds
@@ -3983,8 +5017,17 @@
       b.angle += b.speed * dt;
     }
 
-    // Living villagers & their daily jobs
+    // Living villagers, animals, river sampans, weather & lanterns
     updateVillagers(dt);
+    updateAnimals(dt);
+    updateRiverBoats(dt);
+    updateWeather(dt);
+    updateLanterns(dt);
+
+    // Refresh villager profile live activity label gently (~2.5x/sec)
+    if (state.selectedVillagerId && Math.floor(state.time * 2.5) !== Math.floor((state.time - dt) * 2.5)) {
+      refreshVillagerCard();
+    }
 
     // Particles
     for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -4064,16 +5107,20 @@
       }
     }
 
+    drawRiverBoats();
+    drawAnimals();
     drawVillagers(themeObj);
     drawPlacedTileInspect();
     drawHoverPreview(themeObj);
     drawQuestBadges();
     drawCloudsBirdsBalloons(themeObj);
+    drawLanterns();
     drawParticlesAndPopups();
 
     ctx.restore();
 
     drawScreenAtmosphere(themeObj);
+    drawWeatherAndRainbow();
   }
 
   /* =========================================================================
@@ -4366,6 +5413,7 @@
   }
 
   canvas.addEventListener('pointerdown', (e) => {
+    Sound.unlock();
     if (e.button === 2) {
       e.preventDefault();
       rotateCurrentTile(1);
@@ -4388,6 +5436,10 @@
       if (!isDragging && Math.hypot(dx, dy) > 7) {
         isDragging = true;
         canvas.classList.add('dragging');
+        if (state.followVillagerId) {
+          state.followVillagerId = null;
+          refreshVillagerCard();
+        }
       }
       if (isDragging) {
         const nx = camStartX - dx / state.camera.zoom;
@@ -4411,6 +5463,10 @@
     try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
 
     if (!wasDragging) {
+      const w = screenToWorld(e.clientX, e.clientY);
+      // 1. Click a floating festival lantern for cozy bonus!
+      if (tryPopLanternAt(w.x, w.y)) return;
+
       updateHoverFromScreen(e.clientX, e.clientY);
       if (state.hoverHex) {
         const k = keyOf(state.hoverHex.q, state.hoverHex.r);
@@ -4421,7 +5477,23 @@
         }
         lastTapHexKey = null;
         placeCurrentTile(state.hoverHex.q, state.hoverHex.r);
+        return;
       }
+
+      // 2. Click a villager (or placed village tile) to inspect & follow!
+      const clickedVillager = findVillagerAtWorld(w.x, w.y);
+      if (clickedVillager) {
+        selectVillager(clickedVillager);
+        return;
+      }
+      if (state.hoverPlacedKey) {
+        const residents = state.villagers.filter(v => v.tileKey === state.hoverPlacedKey);
+        if (residents.length > 0) {
+          selectVillager(residents[0]);
+          return;
+        }
+      }
+      closeVillagerCard();
     }
   });
 
@@ -4459,9 +5531,13 @@
       e.preventDefault();
       swapCurrentTile();
     } else if (key === 'c') {
+      state.followVillagerId = null;
+      refreshVillagerCard();
       state.camera.targetX = 0;
       state.camera.targetY = 0;
       state.camera.targetZoom = 1.0;
+    } else if (key === 'f') {
+      launchFestivalLanterns();
     } else if (key === '+' || key === '=') {
       state.camera.targetZoom = clamp(state.camera.targetZoom * 1.18, MIN_ZOOM, MAX_ZOOM);
     } else if (key === '-') {
@@ -4479,6 +5555,26 @@
   document.getElementById('btnLite').addEventListener('click', () => {
     setLiteMode(!state.liteMode, true);
   });
+
+  document.getElementById('btnWeather').addEventListener('click', () => {
+    Sound.unlock();
+    cycleWeather();
+  });
+
+  document.getElementById('btnFestival').addEventListener('click', () => {
+    Sound.unlock();
+    launchFestivalLanterns();
+  });
+
+  document.getElementById('btnMusic').addEventListener('click', (e) => {
+    const next = !Sound.isMusicEnabled();
+    Sound.setMusicEnabled(next);
+    e.currentTarget.classList.toggle('active', next);
+    showToast(next ? '🎵 Musik latar kalimba dinyalakan' : '🎵 Musik latar dimatikan');
+  });
+
+  document.getElementById('btnCloseVillager').addEventListener('click', closeVillagerCard);
+  document.getElementById('btnFollowVillager').addEventListener('click', toggleFollowSelectedVillager);
 
   document.getElementById('btnAudio').addEventListener('click', (e) => {
     const next = !Sound.isEnabled();
@@ -4556,6 +5652,8 @@
     state.camera.targetZoom = clamp(state.camera.targetZoom * 0.8, MIN_ZOOM, MAX_ZOOM);
   });
   document.getElementById('btnCenter').addEventListener('click', () => {
+    state.followVillagerId = null;
+    refreshVillagerCard();
     state.camera.targetX = 0;
     state.camera.targetY = 0;
     state.camera.targetZoom = 1.0;
@@ -4563,11 +5661,13 @@
 
   // Welcome choices
   document.getElementById('startZenBtn').addEventListener('click', () => {
+    Sound.unlock();
     startNewWorld('zen');
     closeModal('welcomeModal');
     showToast('🍃 Selamat bersantai di Lembah Santai!');
   });
   document.getElementById('startClassicBtn').addEventListener('click', () => {
+    Sound.unlock();
     startNewWorld('classic');
     closeModal('welcomeModal');
     showToast('🧭 Mode Tantangan dimulai! 45 petak siap dipasang.');
@@ -4676,6 +5776,7 @@
   } catch (_) {}
   resizeCanvas();
   initAmbientWorld();
+  initWeatherDrops();
   syncThemeWithClock(true);
 
   const hadSave = loadGame();
