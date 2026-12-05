@@ -1,0 +1,3448 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lembah Santai — Game Bangun Pulau Heksagonal</title>
+<style>
+  :root {
+    --bg-water-1: #93c4c7;
+    --bg-water-2: #7fb2b8;
+    --panel-bg: rgba(248, 243, 232, 0.90);
+    --panel-border: rgba(133, 114, 88, 0.28);
+    --panel-shadow: 0 10px 30px rgba(34, 49, 43, 0.16);
+    --ink: #27362e;
+    --ink-soft: #5c6e63;
+    --accent: #d46b42;
+    --accent-hover: #bf5a33;
+    --sage: #5c8a67;
+    --gold: #d99b38;
+    --chip-bg: rgba(255, 252, 245, 0.82);
+    --btn-bg: rgba(255, 252, 246, 0.92);
+    --btn-hover: #fff8ea;
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+    --font-ui: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  }
+
+  body[data-theme="malam"] {
+    --panel-bg: rgba(25, 36, 46, 0.88);
+    --panel-border: rgba(164, 198, 219, 0.22);
+    --panel-shadow: 0 12px 34px rgba(5, 11, 19, 0.45);
+    --ink: #eef4f2;
+    --ink-soft: #a4bab8;
+    --chip-bg: rgba(36, 51, 64, 0.84);
+    --btn-bg: rgba(38, 54, 68, 0.92);
+    --btn-hover: rgba(52, 74, 92, 0.96);
+  }
+
+  body[data-theme="senja"] {
+    --panel-bg: rgba(251, 239, 224, 0.90);
+    --panel-border: rgba(173, 108, 72, 0.28);
+  }
+
+  body[data-theme="hujan"] {
+    --panel-bg: rgba(236, 241, 242, 0.88);
+    --panel-border: rgba(93, 117, 125, 0.28);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-ui);
+    color: var(--ink);
+    background: var(--bg-water-1);
+  }
+
+  #world {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  #world.dragging {
+    cursor: grabbing;
+  }
+
+  #world.can-place {
+    cursor: pointer;
+  }
+
+  /* HUD Layout */
+  .hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .panel {
+    pointer-events: auto;
+    background: var(--panel-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1.5px solid var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    border-radius: var(--radius-lg);
+    transition: background 0.4s ease, border-color 0.4s ease, color 0.4s ease;
+  }
+
+  /* Top Left Stats */
+  .top-left {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: min(320px, calc(100vw - 32px));
+  }
+
+  .brand-card {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .brand-title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .brand-title h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    line-height: 1.15;
+  }
+
+  .mode-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--sage);
+    letter-spacing: 0.3px;
+  }
+
+  body[data-theme="malam"] .mode-pill {
+    color: #93cfa0;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 12px;
+    padding-left: 12px;
+    border-left: 1.5px solid var(--panel-border);
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .stat-val {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-lbl {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--ink-soft);
+    font-weight: 700;
+  }
+
+  /* Quest List */
+  .quest-box {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .quest-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--ink-soft);
+    padding: 0 2px;
+  }
+
+  .quest-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .quest-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--chip-bg);
+    border: 1px solid var(--panel-border);
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    font-size: 12.5px;
+  }
+
+  .quest-item:hover {
+    transform: translateX(3px);
+    border-color: var(--accent);
+  }
+
+  .quest-icon {
+    font-size: 16px;
+    width: 22px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .quest-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .quest-text {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .quest-bar {
+    height: 4px;
+    background: rgba(128, 128, 128, 0.2);
+    border-radius: 99px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+
+  .quest-bar-fill {
+    height: 100%;
+    background: var(--sage);
+    border-radius: 99px;
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .quest-count {
+    font-weight: 800;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  /* Top Right Controls */
+  .top-right {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    max-width: 50vw;
+  }
+
+  .toolbar {
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .icon-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    border-radius: 12px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.16s ease, transform 0.12s ease, border-color 0.16s ease;
+  }
+
+  .icon-btn:hover {
+    background: var(--btn-hover);
+    border-color: var(--panel-border);
+  }
+
+  .icon-btn:active {
+    transform: scale(0.95);
+  }
+
+  .icon-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .icon-btn:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  .divider-v {
+    width: 1px;
+    height: 20px;
+    background: var(--panel-border);
+    margin: 0 2px;
+  }
+
+  /* Bottom Dock */
+  .bottom-dock {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    max-width: calc(100vw - 24px);
+  }
+
+  .dock-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dock-btn {
+    appearance: none;
+    border: 1px solid var(--panel-border);
+    background: var(--btn-bg);
+    color: var(--ink);
+    border-radius: 13px;
+    height: 44px;
+    padding: 0 12px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    cursor: pointer;
+    font-family: var(--font-ui);
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .dock-btn:hover {
+    background: var(--btn-hover);
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .dock-btn:active {
+    transform: translateY(0) scale(0.96);
+  }
+
+  .dock-btn:disabled {
+    opacity: 0.38;
+    pointer-events: none;
+  }
+
+  .dock-btn .ico {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .dock-btn .lbl {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    letter-spacing: 0.2px;
+  }
+
+  .tile-queue-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 6px;
+  }
+
+  .active-tile-box {
+    position: relative;
+    width: 78px;
+    height: 78px;
+    border-radius: 18px;
+    background: var(--chip-bg);
+    border: 2px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.18s ease;
+    box-shadow: 0 6px 16px rgba(212, 107, 66, 0.18);
+  }
+
+  .active-tile-box:hover {
+    transform: scale(1.04);
+  }
+
+  .active-tile-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 99px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+
+  .next-tiles {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .next-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .mini-tile-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--chip-bg);
+    border: 1px solid var(--panel-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.85;
+  }
+
+  .deck-counter {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .deck-counter strong {
+    color: var(--ink);
+    font-size: 13px;
+  }
+
+  /* Camera Zoom Floating Controls */
+  .zoom-controls {
+    position: fixed;
+    right: 16px;
+    bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 5px;
+  }
+
+  /* Milestone Progress Pill */
+  .landmark-pill {
+    position: fixed;
+    left: 16px;
+    bottom: 18px;
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    max-width: 240px;
+  }
+
+  .landmark-pill .lm-ico {
+    font-size: 20px;
+  }
+
+  .landmark-pill .lm-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .landmark-pill .lm-title {
+    font-weight: 700;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .landmark-pill .lm-sub {
+    font-size: 10.5px;
+    color: var(--ink-soft);
+  }
+
+  /* Toast Notifications */
+  .toast-stack {
+    position: fixed;
+    top: 74px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  .toast {
+    background: var(--panel-bg);
+    backdrop-filter: blur(12px);
+    border: 1.5px solid var(--gold);
+    box-shadow: var(--panel-shadow);
+    color: var(--ink);
+    padding: 9px 18px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: toastIn 0.32s cubic-bezier(0.2, 1.1, 0.3, 1), toastOut 0.4s ease 2.9s forwards;
+  }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(-12px) scale(0.94); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes toastOut {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-10px); }
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(19, 30, 27, 0.46);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .modal-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .modal-card {
+    background: var(--panel-bg);
+    border: 1.5px solid var(--panel-border);
+    box-shadow: 0 24px 60px rgba(15, 25, 22, 0.35);
+    border-radius: 24px;
+    width: min(490px, 100%);
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 26px 28px;
+    transform: translateY(14px) scale(0.97);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .modal-backdrop.open .modal-card {
+    transform: translateY(0) scale(1);
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .modal-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 1.2;
+  }
+
+  .modal-sub {
+    margin: 4px 0 0;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 18px 0;
+  }
+
+  .guide-card {
+    background: var(--chip-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+
+  .guide-card .g-ico {
+    font-size: 22px;
+    margin-bottom: 5px;
+  }
+
+  .guide-card .g-title {
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  .guide-card .g-desc {
+    font-size: 11px;
+    color: var(--ink-soft);
+    line-height: 1.35;
+  }
+
+  .mode-choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .mode-btn {
+    text-align: left;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 2px solid var(--panel-border);
+    background: var(--btn-bg);
+    color: var(--ink);
+    cursor: pointer;
+    font-family: var(--font-ui);
+    transition: border-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+  }
+
+  .mode-btn:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(212, 107, 66, 0.14);
+  }
+
+  .mode-btn.primary {
+    border-color: var(--sage);
+    background: linear-gradient(155deg, rgba(92, 138, 103, 0.14), var(--btn-bg));
+  }
+
+  .mode-btn .m-title {
+    font-size: 15px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+
+  .mode-btn .m-desc {
+    font-size: 12px;
+    color: var(--ink-soft);
+    line-height: 1.4;
+  }
+
+  .journal-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin: 14px 0 18px;
+  }
+
+  .j-card {
+    background: var(--chip-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 11px 13px;
+  }
+
+  .j-card .j-val {
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .j-card .j-lbl {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+
+  .landmark-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .lm-chip {
+    background: var(--chip-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 9px 8px;
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .lm-chip.locked {
+    opacity: 0.45;
+    filter: grayscale(1);
+  }
+
+  .lm-chip .lm-e {
+    font-size: 20px;
+    display: block;
+    margin-bottom: 3px;
+  }
+
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .btn-pill {
+    appearance: none;
+    border: 1.5px solid var(--panel-border);
+    background: var(--btn-bg);
+    color: var(--ink);
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.15s ease;
+  }
+
+  .btn-pill:hover {
+    border-color: var(--accent);
+    background: var(--btn-hover);
+  }
+
+  .btn-pill.solid {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .btn-pill.solid:hover {
+    background: var(--accent-hover);
+  }
+
+  .btn-pill.danger {
+    color: #c24135;
+  }
+
+  .hint-bar {
+    position: fixed;
+    bottom: 116px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    padding: 5px 13px;
+    border-radius: 99px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    white-space: nowrap;
+  }
+
+  .hint-bar.show {
+    opacity: 0.92;
+  }
+
+  @media (max-width: 820px) {
+    .landmark-pill { display: none; }
+    .quest-box { max-width: 220px; }
+    .icon-btn .btn-txt { display: none; }
+    .bottom-dock { padding: 8px 10px; gap: 8px; }
+    .active-tile-box { width: 66px; height: 66px; }
+    .mini-tile-box { width: 38px; height: 38px; }
+    .mode-choices { grid-template-columns: 1fr; }
+    .guide-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body data-theme="pagi">
+
+<canvas id="world"></canvas>
+
+<div class="hud">
+  <!-- Top Left: Brand + Stats + Quests -->
+  <div class="top-left">
+    <div class="panel brand-card">
+      <div class="brand-title">
+        <h1>Lembah Santai</h1>
+        <span class="mode-pill" id="modeBadge">🌿 Mode Santai</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item">
+          <span class="stat-val" id="scoreVal">0</span>
+          <span class="stat-lbl">Harmoni</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-val" id="tilesVal">1</span>
+          <span class="stat-lbl">Petak</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel quest-box" id="questBox">
+      <div class="quest-header">
+        <span>✨ Misi Lembah</span>
+        <span id="questDoneCount">0 selesai</span>
+      </div>
+      <div class="quest-list" id="questList"></div>
+    </div>
+  </div>
+
+  <!-- Top Right: Atmosphere & Tools -->
+  <div class="top-right">
+    <div class="panel toolbar">
+      <button class="icon-btn active" data-theme-btn="pagi" title="Pagi Cerah">☀️</button>
+      <button class="icon-btn" data-theme-btn="senja" title="Sore Senja">🌅</button>
+      <button class="icon-btn" data-theme-btn="malam" title="Malam Kunang-kunang">🌙</button>
+      <button class="icon-btn" data-theme-btn="hujan" title="Hujan Gerimis">🌧️</button>
+      <div class="divider-v"></div>
+      <button class="icon-btn" id="btnAudio" title="Suara & Musik Santai">🔊</button>
+      <button class="icon-btn" id="btnJournal" title="Buku Catatan Lembah">📖 <span class="btn-txt">Catatan</span></button>
+      <button class="icon-btn" id="btnPhoto" title="Simpan Foto Kartu Pos">📷</button>
+      <button class="icon-btn" id="btnSettings" title="Pengaturan & Simpan">⚙️</button>
+    </div>
+  </div>
+
+  <!-- Bottom Left: Next Landmark Progress -->
+  <div class="panel landmark-pill" id="landmarkPill">
+    <span class="lm-ico" id="nextLmIcon">🎡</span>
+    <div class="lm-body">
+      <div class="lm-title" id="nextLmTitle">Kincir Angin</div>
+      <div class="lm-sub" id="nextLmSub">Sisa 8 petak lagi</div>
+      <div class="quest-bar"><div class="quest-bar-fill" id="nextLmBar" style="width: 12%"></div></div>
+    </div>
+  </div>
+
+  <!-- Hover Contextual Hint -->
+  <div class="hint-bar" id="hintBar"></div>
+
+  <!-- Bottom Center: Tile Dock -->
+  <div class="panel bottom-dock">
+    <div class="dock-group">
+      <button class="dock-btn" id="btnRotL" title="Putar Kiri (Q)">
+        <span class="ico">↺</span>
+        <span class="lbl">Putar Q</span>
+      </button>
+      <button class="dock-btn" id="btnRotR" title="Putar Kanan (E / Klik Kanan)">
+        <span class="ico">↻</span>
+        <span class="lbl">Putar E</span>
+      </button>
+    </div>
+
+    <div class="tile-queue-wrap">
+      <div class="active-tile-box" id="activeTileBox" title="Klik untuk memutar petak aktif">
+        <canvas id="previewCurrent" width="136" height="136" style="width:68px;height:68px;"></canvas>
+        <span class="active-tile-badge" id="activeTileTag">Aktif</span>
+      </div>
+      <div class="next-tiles">
+        <div class="next-row">
+          <div class="mini-tile-box"><canvas id="previewNext1" width="76" height="76" style="width:38px;height:38px;"></canvas></div>
+          <div class="mini-tile-box"><canvas id="previewNext2" width="76" height="76" style="width:38px;height:38px;"></canvas></div>
+        </div>
+        <div class="deck-counter" id="deckCounter">Tumpukan: <strong>∞</strong></div>
+      </div>
+    </div>
+
+    <div class="dock-group">
+      <button class="dock-btn" id="btnSwap" title="Ganti Petak (Tab)">
+        <span class="ico">🔀</span>
+        <span class="lbl">Ganti</span>
+      </button>
+      <button class="dock-btn" id="btnUndo" title="Batalkan Langkah (Ctrl+Z)" disabled>
+        <span class="ico">↩️</span>
+        <span class="lbl">Batal</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Right: Zoom & Center -->
+  <div class="panel zoom-controls">
+    <button class="icon-btn" id="btnZoomIn" title="Perbesar (+)">＋</button>
+    <button class="icon-btn" id="btnCenter" title="Kembali ke Tengah (C)">◎</button>
+    <button class="icon-btn" id="btnZoomOut" title="Perkecil (-)">－</button>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div class="toast-stack" id="toastStack"></div>
+
+<!-- Welcome Modal -->
+<div class="modal-backdrop" id="welcomeModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2>Selamat Datang di Lembah Santai</h2>
+        <p class="modal-sub">Bangun pulau heksagonal impianmu pelan-pelan. Cocokkan hutan, ladang gandum, desa kecil, dan sungai jernih sambil menikmati suasana tenang.</p>
+      </div>
+    </div>
+
+    <div class="guide-grid">
+      <div class="guide-card">
+        <div class="g-ico">🌿</div>
+        <div class="g-title">Pasang & Cocokkan</div>
+        <div class="g-desc">Klik petak kosong di tepi pulau. Semakin banyak sisi cocok, semakin tinggi Harmoni!</div>
+      </div>
+      <div class="guide-card">
+        <div class="g-ico">↻</div>
+        <div class="g-title">Putar Sesuka Hati</div>
+        <div class="g-desc">Klik kanan, tombol Q/E, atau ketuk kartu petak di bawah untuk memutar.</div>
+      </div>
+      <div class="guide-card">
+        <div class="g-ico">✨</div>
+        <div class="g-title">Misi & Monumen</div>
+        <div class="g-desc">Selesaikan misi alam untuk membuka Kincir Angin, Taman Sakura, dan Mercusuar.</div>
+      </div>
+    </div>
+
+    <div class="mode-choices">
+      <button class="mode-btn primary" id="startZenBtn">
+        <div class="m-title">🍃 Mode Santai</div>
+        <div class="m-desc">Petak tak terbatas, tanpa tekanan waktu atau kalah. Cocok untuk relaksasi berjam-jam.</div>
+      </button>
+      <button class="mode-btn" id="startClassicBtn">
+        <div class="m-title">🧭 Mode Tantangan</div>
+        <div class="m-desc">Mulai dengan 45 petak. Selesaikan misi & cocok sempurna untuk terus menambah petak!</div>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Journal Modal -->
+<div class="modal-backdrop" id="journalModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2>Buku Catatan Lembah</h2>
+        <p class="modal-sub">Rekam jejak pembangunan lembahmu. Progres tersimpan otomatis di browser ini.</p>
+      </div>
+      <button class="icon-btn" data-close-modal="journalModal">✕</button>
+    </div>
+
+    <div class="journal-stats" id="journalStats"></div>
+
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.7px;color:var(--ink-soft);">Koleksi Petak Istimewa</div>
+    <div class="landmark-grid" id="landmarkGrid"></div>
+
+    <div class="action-row">
+      <button class="btn-pill solid" data-close-modal="journalModal">Lanjut Membangun</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings / Save Modal -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2>Pengaturan & Dunia</h2>
+        <p class="modal-sub">Kelola penyimpanan duniamu atau mulai petualangan di pulau baru.</p>
+      </div>
+      <button class="icon-btn" data-close-modal="settingsModal">✕</button>
+    </div>
+
+    <div class="action-row" style="margin-top:8px;">
+      <button class="btn-pill" id="btnSwitchMode">🔄 Ganti Mode Permainan</button>
+      <button class="btn-pill" id="btnExportSave">💾 Unduh Simpanan (.json)</button>
+      <button class="btn-pill" id="btnImportSave">📂 Muat Simpanan (.json)</button>
+      <input type="file" id="importFileInput" accept=".json" style="display:none">
+    </div>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--panel-border);">
+      <div style="font-size:12px;color:var(--ink-soft);margin-bottom:10px;line-height:1.5;">
+        <strong>Pintasan Keyboard:</strong> <br>
+        <code>Q</code> / <code>E</code> / <code>R</code> / <code>Klik Kanan</code>: Putar petak &nbsp;•&nbsp;
+        <code>WASD</code> / <code>Seret</code>: Geser kamera &nbsp;•&nbsp;
+        <code>Scroll</code>: Zoom &nbsp;•&nbsp;
+        <code>Tab</code>: Ganti petak &nbsp;•&nbsp;
+        <code>Ctrl+Z</code>: Batal &nbsp;•&nbsp;
+        <code>C</code>: Tengah
+      </div>
+      <div class="action-row">
+        <button class="btn-pill danger" id="btnNewZen">🌱 Pulau Baru (Santai)</button>
+        <button class="btn-pill danger" id="btnNewClassic">🧭 Pulau Baru (Tantangan)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Classic Out-of-Tiles Modal -->
+<div class="modal-backdrop" id="finishModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2>Perjalanan yang Indah!</h2>
+        <p class="modal-sub" id="finishSummary">Tumpukan petakmu telah habis, namun lembah yang kamu bangun akan tetap hidup selamanya.</p>
+      </div>
+    </div>
+    <div class="journal-stats" id="finishStats"></div>
+    <div class="action-row">
+      <button class="btn-pill solid" id="btnContinueZen">🍃 Lanjutkan di Mode Santai</button>
+      <button class="btn-pill" id="btnFinishPhoto">📷 Simpan Kartu Pos</button>
+      <button class="btn-pill" id="btnFinishRestart">🧭 Mulai Tantangan Baru</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     CONSTANTS & HEX GEOMETRY (Pointy-Top Axial Coordinates)
+     Edge e (0..5) connects vertex e to (e+1)%6.
+     Outward normals: 0=0°(E), 1=60°(SE), 2=120°(SW), 3=180°(W), 4=240°(NW), 5=300°(NE)
+     ========================================================================= */
+  const HEX_R = 54;
+  const SQRT3 = Math.sqrt(3);
+  const DIRS = [
+    { dq: 1, dr: 0 },   // 0: East
+    { dq: 0, dr: 1 },   // 1: South-East
+    { dq: -1, dr: 1 },  // 2: South-West
+    { dq: -1, dr: 0 },  // 3: West
+    { dq: 0, dr: -1 },  // 4: North-West
+    { dq: 1, dr: -1 },  // 5: North-East
+  ];
+
+  const BIOMES = {
+    grass:   { id: 'grass',   name: 'Padang Rumput', icon: '🌿', color: '#8ab86b', dark: '#6d9b52', light: '#a4ce81' },
+    forest:  { id: 'forest',  name: 'Hutan Pinus',   icon: '🌲', color: '#508056', dark: '#37603e', light: '#66996b' },
+    wheat:   { id: 'wheat',   name: 'Ladang Gandum', icon: '🌾', color: '#e2ba5c', dark: '#c79b3e', light: '#f1cf77' },
+    village: { id: 'village', name: 'Desa Nyaman',   icon: '🏡', color: '#cbb796', dark: '#ae9674', light: '#ddd0b7' },
+    river:   { id: 'river',   name: 'Sungai Jernih', icon: '💧', color: '#58a8bc', dark: '#40899d', light: '#81c7d8' },
+  };
+
+  const LANDMARKS = [
+    { id: 'windmill',   name: 'Kincir Angin',  icon: '🎡', unlockAt: 10, base: 'wheat',   desc: 'Berputar tenang di tengah ladang emas' },
+    { id: 'sakura',     name: 'Taman Sakura',  icon: '🌸', unlockAt: 22, base: 'forest',  desc: 'Kelopak merah muda menari di angin' },
+    { id: 'lighthouse', name: 'Mercusuar',     icon: '🗼', unlockAt: 36, base: 'grass',   desc: 'Cahaya hangat penjaga tepi lembah' },
+    { id: 'tower',      name: 'Menara Desa',   icon: '🏛️', unlockAt: 52, base: 'village', desc: 'Balai lonceng di jantung permukiman' },
+    { id: 'lotus',      name: 'Danau Teratai', icon: '🪷', unlockAt: 70, base: 'river',   desc: 'Kolam tenang berhias bunga teratai' },
+    { id: 'pavilion',   name: 'Gazebo Puncak', icon: '⛩️', unlockAt: 92, base: 'forest',  desc: 'Tempat berteduh memandang cakrawala' },
+  ];
+
+  const THEMES = {
+    pagi: {
+      waterTop: '#89c0c4',
+      waterBot: '#6da8b0',
+      wave: 'rgba(255, 255, 255, 0.17)',
+      cloud: 'rgba(255, 253, 248, 0.24)',
+      cloudShadow: 'rgba(30, 56, 62, 0.08)',
+      rim: '#7c6a53',
+      rimDark: '#5d4e3c',
+      ambientOverlay: null,
+      windowGlow: false,
+      rain: false,
+      fireflies: false,
+    },
+    senja: {
+      waterTop: '#c49788',
+      waterBot: '#8b778a',
+      wave: 'rgba(255, 224, 178, 0.22)',
+      cloud: 'rgba(255, 214, 175, 0.25)',
+      cloudShadow: 'rgba(65, 34, 42, 0.10)',
+      rim: '#6f5143',
+      rimDark: '#51392f',
+      ambientOverlay: 'rgba(246, 146, 76, 0.14)',
+      windowGlow: true,
+      rain: false,
+      fireflies: true,
+    },
+    malam: {
+      waterTop: '#1e3547',
+      waterBot: '#132333',
+      wave: 'rgba(154, 206, 232, 0.11)',
+      cloud: 'rgba(155, 188, 214, 0.08)',
+      cloudShadow: 'rgba(4, 10, 18, 0.22)',
+      rim: '#363b42',
+      rimDark: '#23272e',
+      ambientOverlay: 'rgba(14, 28, 52, 0.34)',
+      windowGlow: true,
+      rain: false,
+      fireflies: true,
+    },
+    hujan: {
+      waterTop: '#6d8c96',
+      waterBot: '#56727d',
+      wave: 'rgba(220, 238, 244, 0.16)',
+      cloud: 'rgba(218, 228, 232, 0.24)',
+      cloudShadow: 'rgba(25, 38, 44, 0.11)',
+      rim: '#5f5c55',
+      rimDark: '#44423d',
+      ambientOverlay: 'rgba(68, 96, 112, 0.16)',
+      windowGlow: true,
+      rain: true,
+      fireflies: false,
+    },
+  };
+
+  const SAVE_KEY = 'lembah_santai_save_v1';
+
+  /* =========================================================================
+     UTILS & DETERMINISTIC SEEDED RANDOM (for consistent tile details)
+     ========================================================================= */
+  function keyOf(q, r) { return `${q},${r}`; }
+
+  function hexToPixel(q, r, radius = HEX_R) {
+    return {
+      x: radius * SQRT3 * (q + r / 2),
+      y: radius * 1.5 * r,
+    };
+  }
+
+  function pixelToHex(x, y, radius = HEX_R) {
+    const qf = ((SQRT3 / 3) * x - (1 / 3) * y) / radius;
+    const rf = ((2 / 3) * y) / radius;
+    return cubeRound(qf, rf, -qf - rf);
+  }
+
+  function cubeRound(qf, rf, sf) {
+    let q = Math.round(qf);
+    let r = Math.round(rf);
+    let s = Math.round(sf);
+    const dq = Math.abs(q - qf);
+    const dr = Math.abs(r - rf);
+    const ds = Math.abs(s - sf);
+    if (dq > dr && dq > ds) q = -r - s;
+    else if (dr > ds) r = -q - s;
+    return { q, r };
+  }
+
+  function hexVertex(cx, cy, r, i) {
+    const angle = (Math.PI / 180) * (60 * i - 30);
+    return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+  }
+
+  function edgeMidpoint(cx, cy, r, e) {
+    const a = hexVertex(cx, cy, r, e);
+    const b = hexVertex(cx, cy, r, (e + 1) % 6);
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+
+  function mulberry32(seed) {
+    let t = seed >>> 0;
+    return () => {
+      t += 0x6d2b79f5;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function rotateEdgesCW(edges, steps = 1) {
+    const n = ((steps % 6) + 6) % 6;
+    const out = new Array(6);
+    for (let i = 0; i < 6; i++) {
+      out[(i + n) % 6] = edges[i];
+    }
+    return out;
+  }
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  /* =========================================================================
+     PROCEDURAL COZY WEB AUDIO ENGINE (Zero external files)
+     ========================================================================= */
+  const Sound = (() => {
+    let ctx = null;
+    let enabled = true;
+    let rainNode = null;
+    let rainGain = null;
+    // Warm D Major Pentatonic frequencies
+    const SCALE = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00, 987.77];
+
+    function init() {
+      if (!ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        ctx = new AudioCtx();
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      return true;
+    }
+
+    function playTone(freq, delay = 0, duration = 0.45, vol = 0.11, type = 'triangle') {
+      if (!enabled || !init()) return;
+      const t0 = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1900, t0);
+      filter.frequency.exponentialRampToValueAtTime(520, t0 + duration);
+
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(vol, t0 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(t0);
+      osc.stop(t0 + duration + 0.04);
+    }
+
+    function playWoodClick(pitch = 1) {
+      if (!enabled || !init()) return;
+      const t0 = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(210 * pitch, t0);
+      osc.frequency.exponentialRampToValueAtTime(95 * pitch, t0 + 0.065);
+      gain.gain.setValueAtTime(0.11, t0);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.075);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.09);
+    }
+
+    function playPlace(matches, isPerfect) {
+      playWoodClick(1.0);
+      if (matches > 0) {
+        const count = Math.min(matches, 5);
+        for (let i = 0; i < count; i++) {
+          const note = SCALE[Math.min(i + (isPerfect ? 2 : 0), SCALE.length - 1)];
+          playTone(note, 0.045 + i * 0.055, 0.55, 0.085, 'triangle');
+        }
+      }
+      if (isPerfect) {
+        playTone(SCALE[7], 0.28, 0.9, 0.09, 'sine');
+        playTone(SCALE[9], 0.36, 1.1, 0.08, 'sine');
+      }
+    }
+
+    function playRotate() {
+      playWoodClick(1.55);
+    }
+
+    function playQuestComplete() {
+      const notes = [SCALE[0], SCALE[2], SCALE[3], SCALE[5], SCALE[7]];
+      notes.forEach((f, idx) => {
+        playTone(f, idx * 0.08, 0.9, 0.095, 'sine');
+      });
+    }
+
+    function playUndo() {
+      playTone(329.63, 0, 0.16, 0.06, 'sine');
+      playTone(261.63, 0.06, 0.22, 0.06, 'sine');
+    }
+
+    function updateRain(active) {
+      if (!active || !enabled) {
+        if (rainGain && ctx) {
+          rainGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25);
+        }
+        return;
+      }
+      if (!init()) return;
+      if (!rainNode) {
+        const bufferSize = ctx.sampleRate * 2;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + 0.035 * white) / 1.035;
+          lastOut = data[i];
+          data[i] *= 1.8;
+        }
+        rainNode = ctx.createBufferSource();
+        rainNode.buffer = buffer;
+        rainNode.loop = true;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 950;
+        filter.Q.value = 0.7;
+
+        rainGain = ctx.createGain();
+        rainGain.gain.value = 0.0001;
+
+        rainNode.connect(filter);
+        filter.connect(rainGain);
+        rainGain.connect(ctx.destination);
+        rainNode.start();
+      }
+      rainGain.gain.setTargetAtTime(0.045, ctx.currentTime, 0.4);
+    }
+
+    function setEnabled(v) {
+      enabled = v;
+      if (!enabled && rainGain && ctx) {
+        rainGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15);
+      }
+    }
+
+    return {
+      isEnabled: () => enabled,
+      setEnabled,
+      playPlace,
+      playRotate,
+      playQuestComplete,
+      playUndo,
+      updateRain,
+    };
+  })();
+
+  /* =========================================================================
+     GAME STATE
+     ========================================================================= */
+  const state = {
+    mode: 'zen',          // 'zen' | 'classic'
+    theme: 'pagi',        // 'pagi' | 'senja' | 'malam' | 'hujan'
+    tiles: new Map(),     // key -> Tile
+    frontier: new Map(),  // key -> { q, r } valid placement slots
+    queue: [],            // upcoming Tile blueprints (index 0 is current)
+    quests: [],           // active quests { id, key, biome, target, current, rewardTiles }
+    score: 0,
+    tilesLeft: Infinity,  // Infinity in zen, number in classic
+    nextId: 1,
+    unlockedLandmarks: [],
+    pendingLandmarks: [], // landmark ids queued to appear soon
+    undoStack: [],
+    stats: {
+      placed: 0,
+      questsDone: 0,
+      perfectMatches: 0,
+      maxForest: 0,
+      maxVillage: 0,
+      maxWheat: 0,
+      maxRiver: 0,
+      playSeconds: 0,
+    },
+    camera: {
+      x: 0,
+      y: 0,
+      zoom: 1.0,
+      targetX: 0,
+      targetY: 0,
+      targetZoom: 1.0,
+    },
+    hoverHex: null,       // { q, r }
+    previewRotAnim: 0,    // smooth visual rotation offset in radians
+    particles: [],
+    floatingTexts: [],
+    clouds: [],
+    birds: [],
+    boats: [],
+    balloons: [],
+    fireflies: [],
+    raindrops: [],
+    ripples: [],
+    time: 0,
+  };
+
+  /* =========================================================================
+     TILE GENERATION (Natural, Aesthetic, Balanced)
+     ========================================================================= */
+  function createTileBlueprint(opts = {}) {
+    const placedCount = state.stats.placed;
+    const seed = Math.floor(Math.random() * 1e9);
+
+    // Check if we should deal a special unlocked landmark tile
+    if (!opts.forceRegular && state.pendingLandmarks.length > 0) {
+      const lmId = state.pendingLandmarks.shift();
+      const lm = LANDMARKS.find(l => l.id === lmId);
+      if (lm) {
+        const edges = new Array(6).fill(lm.base);
+        if (lm.base === 'river') {
+          // Lotus pond has 2 calm river edges & 4 lush grass edges
+          for (let i = 0; i < 6; i++) edges[i] = (i === 0 || i === 3) ? 'river' : 'grass';
+        }
+        return {
+          id: state.nextId++,
+          edges,
+          seed,
+          landmark: lm.id,
+          questSpec: null,
+        };
+      }
+    }
+
+    const landBiomes = ['grass', 'forest', 'wheat', 'village'];
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const edges = new Array(6).fill('grass');
+
+    const roll = Math.random();
+    const riverChance = placedCount < 3 ? 0.08 : 0.21;
+
+    if (roll < riverChance) {
+      // River tile: either straight, gentle curve, or fork
+      const bankA = pick(landBiomes);
+      const bankB = Math.random() < 0.45 ? pick(landBiomes) : bankA;
+      edges.fill(bankA);
+      const rStyle = Math.random();
+      if (rStyle < 0.42) {
+        // Straight river (0 & 3)
+        edges[0] = 'river'; edges[3] = 'river';
+        edges[1] = bankA; edges[2] = bankA;
+        edges[4] = bankB; edges[5] = bankB;
+      } else if (rStyle < 0.84) {
+        // Gentle bend (0 & 2)
+        edges[0] = 'river'; edges[2] = 'river';
+        edges[1] = bankB;
+      } else {
+        // River fork (0, 2, 4)
+        edges[0] = 'river'; edges[2] = 'river'; edges[4] = 'river';
+        edges[1] = bankA; edges[3] = bankB; edges[5] = bankA;
+      }
+    } else if (roll < riverChance + 0.22) {
+      // Pure single biome
+      const b = pick(landBiomes);
+      edges.fill(b);
+    } else if (roll < riverChance + 0.72) {
+      // Clean two-biome split (contiguous arcs: 4+2 or 3+3)
+      const a = pick(landBiomes);
+      let b = pick(landBiomes);
+      while (b === a) b = pick(landBiomes);
+      const split = Math.random() < 0.55 ? 3 : 4;
+      for (let i = 0; i < 6; i++) edges[i] = i < split ? a : b;
+    } else {
+      // Cozy three-biome mosaic (2+2+2 or 3+2+1)
+      const a = pick(landBiomes);
+      let b = pick(landBiomes);
+      while (b === a) b = pick(landBiomes);
+      let c = pick(landBiomes);
+      while (c === a || c === b) c = pick(landBiomes);
+      if (Math.random() < 0.6) {
+        edges[0] = a; edges[1] = a;
+        edges[2] = b; edges[3] = b;
+        edges[4] = c; edges[5] = c;
+      } else {
+        edges[0] = a; edges[1] = a; edges[2] = a;
+        edges[3] = b; edges[4] = b;
+        edges[5] = c;
+      }
+    }
+
+    // Random initial rotation
+    const rotated = rotateEdgesCW(edges, Math.floor(Math.random() * 6));
+
+    // Occasionally attach a gentle quest
+    let questSpec = null;
+    const activeQuestCount = state.quests.length + state.queue.filter(t => t.questSpec).length;
+    if (!opts.noQuest && activeQuestCount < 3 && placedCount >= 1 && Math.random() < 0.26) {
+      // Pick the most prominent non-grass biome on this tile (or river if present)
+      const counts = {};
+      rotated.forEach(b => { counts[b] = (counts[b] || 0) + 1; });
+      const candidates = Object.keys(counts).filter(b => b !== 'grass');
+      if (candidates.length > 0) {
+        candidates.sort((x, y) => counts[y] - counts[x]);
+        const qBiome = candidates[0];
+        const scale = Math.floor(placedCount / 14);
+        const baseTarget = qBiome === 'river' ? 4 : (qBiome === 'village' ? 4 : 5);
+        const target = baseTarget + Math.min(scale, 7) + Math.floor(Math.random() * 3);
+        questSpec = {
+          biome: qBiome,
+          target,
+          rewardTiles: 5,
+        };
+      }
+    }
+
+    return {
+      id: state.nextId++,
+      edges: rotated,
+      seed,
+      landmark: null,
+      questSpec,
+    };
+  }
+
+  function ensureQueue(minLen = 4) {
+    while (state.queue.length < minLen) {
+      state.queue.push(createTileBlueprint());
+    }
+  }
+
+  /* =========================================================================
+     GRID LOGIC, FRONTIER, EDGE MATCHING & CONNECTED BIOME GROUPS
+     ========================================================================= */
+  function rebuildFrontier() {
+    state.frontier.clear();
+    for (const tile of state.tiles.values()) {
+      for (let d = 0; d < 6; d++) {
+        const nq = tile.q + DIRS[d].dq;
+        const nr = tile.r + DIRS[d].dr;
+        const nk = keyOf(nq, nr);
+        if (!state.tiles.has(nk)) {
+          state.frontier.set(nk, { q: nq, r: nr });
+        }
+      }
+    }
+  }
+
+  function evaluatePlacement(q, r, edges) {
+    let neighbors = 0;
+    let matches = 0;
+    const edgeStatus = new Array(6).fill('empty'); // 'empty' | 'match' | 'mismatch'
+    for (let e = 0; e < 6; e++) {
+      const nk = keyOf(q + DIRS[e].dq, r + DIRS[e].dr);
+      const nb = state.tiles.get(nk);
+      if (!nb) continue;
+      neighbors++;
+      const opp = (e + 3) % 6;
+      if (nb.edges[opp] === edges[e]) {
+        matches++;
+        edgeStatus[e] = 'match';
+      } else {
+        edgeStatus[e] = 'mismatch';
+      }
+    }
+    const isPerfect = neighbors === 6 && matches === 6;
+    return { neighbors, matches, isPerfect, edgeStatus };
+  }
+
+  // BFS to find all connected tiles sharing a specific biome through matching edges
+  function getConnectedBiomeGroup(startKey, biome) {
+    const startTile = state.tiles.get(startKey);
+    if (!startTile || !startTile.edges.includes(biome)) return new Set();
+
+    const visited = new Set([startKey]);
+    const queue = [startKey];
+
+    while (queue.length > 0) {
+      const k = queue.shift();
+      const tile = state.tiles.get(k);
+      for (let e = 0; e < 6; e++) {
+        if (tile.edges[e] !== biome) continue;
+        const nk = keyOf(tile.q + DIRS[e].dq, tile.r + DIRS[e].dr);
+        if (visited.has(nk)) continue;
+        const nb = state.tiles.get(nk);
+        if (!nb) continue;
+        const opp = (e + 3) % 6;
+        if (nb.edges[opp] === biome) {
+          visited.add(nk);
+          queue.push(nk);
+        }
+      }
+    }
+    return visited;
+  }
+
+  function updateMaxBiomeRecords(placedKey) {
+    const tile = state.tiles.get(placedKey);
+    if (!tile) return;
+    const seen = new Set(tile.edges);
+    if (seen.has('forest')) state.stats.maxForest = Math.max(state.stats.maxForest, getConnectedBiomeGroup(placedKey, 'forest').size);
+    if (seen.has('village')) state.stats.maxVillage = Math.max(state.stats.maxVillage, getConnectedBiomeGroup(placedKey, 'village').size);
+    if (seen.has('wheat')) state.stats.maxWheat = Math.max(state.stats.maxWheat, getConnectedBiomeGroup(placedKey, 'wheat').size);
+    if (seen.has('river')) state.stats.maxRiver = Math.max(state.stats.maxRiver, getConnectedBiomeGroup(placedKey, 'river').size);
+  }
+
+  function evaluateQuests() {
+    const completed = [];
+    for (const q of state.quests) {
+      const group = getConnectedBiomeGroup(q.key, q.biome);
+      q.current = group.size;
+      if (q.current >= q.target) {
+        completed.push(q);
+      }
+    }
+
+    if (completed.length > 0) {
+      for (const q of completed) {
+        state.quests = state.quests.filter(item => item.id !== q.id);
+        state.stats.questsDone++;
+        const bonusScore = 120 + q.target * 15;
+        state.score += bonusScore;
+        if (state.mode === 'classic') {
+          state.tilesLeft += q.rewardTiles;
+        }
+        const tile = state.tiles.get(q.key);
+        if (tile) {
+          const pos = hexToPixel(tile.q, tile.r);
+          spawnBurst(pos.x, pos.y, '#f2be4f', 26);
+          addFloatingText(pos.x, pos.y - 24, `✨ Misi Selesai! +${bonusScore}`, '#f7c95c');
+        }
+        const bInfo = BIOMES[q.biome];
+        showToast(`${bInfo.icon} Misi ${bInfo.name} tercapai! ${state.mode === 'classic' ? `+${q.rewardTiles} petak` : `+${bonusScore} Harmoni`}`);
+        Sound.playQuestComplete();
+      }
+    }
+  }
+
+  function checkLandmarkUnlocks() {
+    for (const lm of LANDMARKS) {
+      if (state.stats.placed >= lm.unlockAt && !state.unlockedLandmarks.includes(lm.id)) {
+        state.unlockedLandmarks.push(lm.id);
+        state.pendingLandmarks.push(lm.id);
+        // Put landmark right at index 1 in queue so player sees it coming up immediately!
+        const lmTile = createTileBlueprint();
+        if (state.queue.length >= 1) {
+          state.queue.splice(1, 0, lmTile);
+        } else {
+          state.queue.push(lmTile);
+        }
+        showToast(`${lm.icon} Petak Istimewa terbuka: ${lm.name}!`);
+        Sound.playQuestComplete();
+      }
+    }
+  }
+
+  function pushUndoSnapshot() {
+    const snap = {
+      tiles: Array.from(state.tiles.entries()).map(([k, t]) => [k, { ...t, edges: [...t.edges] }]),
+      queue: state.queue.map(t => ({ ...t, edges: [...t.edges], questSpec: t.questSpec ? { ...t.questSpec } : null })),
+      quests: state.quests.map(q => ({ ...q })),
+      score: state.score,
+      tilesLeft: state.tilesLeft,
+      unlockedLandmarks: [...state.unlockedLandmarks],
+      pendingLandmarks: [...state.pendingLandmarks],
+      stats: { ...state.stats },
+    };
+    state.undoStack.push(snap);
+    if (state.undoStack.length > 25) state.undoStack.shift();
+  }
+
+  function undoLastMove() {
+    if (state.undoStack.length === 0) return;
+    const snap = state.undoStack.pop();
+    state.tiles = new Map(snap.tiles);
+    state.queue = snap.queue;
+    state.quests = snap.quests;
+    state.score = snap.score;
+    state.tilesLeft = snap.tilesLeft;
+    state.unlockedLandmarks = snap.unlockedLandmarks;
+    state.pendingLandmarks = snap.pendingLandmarks;
+    state.stats = snap.stats;
+    rebuildFrontier();
+    Sound.playUndo();
+    updateUI();
+    saveGame();
+  }
+
+  function placeCurrentTile(q, r) {
+    const k = keyOf(q, r);
+    if (!state.frontier.has(k)) return false;
+    if (state.mode === 'classic' && state.tilesLeft <= 0) return false;
+    ensureQueue();
+
+    pushUndoSnapshot();
+
+    const bp = state.queue.shift();
+    const evalRes = evaluatePlacement(q, r, bp.edges);
+
+    const tile = {
+      id: bp.id,
+      q,
+      r,
+      edges: [...bp.edges],
+      seed: bp.seed,
+      landmark: bp.landmark,
+      placedAt: state.time,
+    };
+    state.tiles.set(k, tile);
+    state.stats.placed++;
+
+    if (state.mode === 'classic') {
+      state.tilesLeft = Math.max(0, state.tilesLeft - 1);
+    }
+
+    // Score calculation
+    const matchPoints = evalRes.matches * 15 + (evalRes.matches >= 4 ? (evalRes.matches - 3) * 15 : 0);
+    let totalGain = 10 + matchPoints;
+    if (evalRes.isPerfect) {
+      totalGain += 100;
+      state.stats.perfectMatches++;
+      if (state.mode === 'classic') state.tilesLeft += 2;
+      showToast('🌟 Cocok Sempurna 6/6! +100 Harmoni' + (state.mode === 'classic' ? ' & +2 petak' : ''));
+    }
+    state.score += totalGain;
+
+    // Register quest if tile has one
+    if (bp.questSpec) {
+      state.quests.push({
+        id: state.nextId++,
+        key: k,
+        biome: bp.questSpec.biome,
+        target: bp.questSpec.target,
+        current: 1,
+        rewardTiles: bp.questSpec.rewardTiles,
+      });
+    }
+
+    rebuildFrontier();
+    updateMaxBiomeRecords(k);
+    evaluateQuests();
+    checkLandmarkUnlocks();
+    ensureQueue();
+
+    // Visual & Audio Juice
+    const pos = hexToPixel(q, r);
+    if (evalRes.isPerfect) {
+      spawnBurst(pos.x, pos.y, '#ffd166', 32);
+      addFloatingText(pos.x, pos.y - 18, `✨ SEMPURNA! +${totalGain}`, '#ffd166');
+    } else if (evalRes.matches > 0) {
+      spawnBurst(pos.x, pos.y, '#b6e39b', 8 + evalRes.matches * 3);
+      addFloatingText(pos.x, pos.y - 12, `+${totalGain}`, '#ffffff');
+    } else {
+      spawnBurst(pos.x, pos.y, '#e8dcc8', 6);
+      addFloatingText(pos.x, pos.y - 12, `+${totalGain}`, '#f5efe6');
+    }
+
+    Sound.playPlace(evalRes.matches, evalRes.isPerfect);
+    updateUI();
+    saveGame();
+
+    // Check classic mode completion
+    if (state.mode === 'classic' && state.tilesLeft <= 0) {
+      setTimeout(openFinishModal, 750);
+    }
+    return true;
+  }
+
+  function rotateCurrentTile(dir = 1) {
+    ensureQueue();
+    state.queue[0].edges = rotateEdgesCW(state.queue[0].edges, dir);
+    state.previewRotAnim -= dir * (Math.PI / 3);
+    Sound.playRotate();
+    renderDockPreviews();
+  }
+
+  function swapCurrentTile() {
+    ensureQueue(3);
+    // Cycle the first tile to the back of the 3-tile hand
+    const first = state.queue.shift();
+    state.queue.splice(2, 0, first);
+    Sound.playRotate();
+    renderDockPreviews();
+    showToast('🔀 Petak ditukar dengan antrean berikutnya');
+  }
+
+  function startNewWorld(mode = 'zen') {
+    state.mode = mode;
+    state.tiles.clear();
+    state.frontier.clear();
+    state.queue = [];
+    state.quests = [];
+    state.score = 0;
+    state.tilesLeft = mode === 'zen' ? Infinity : 45;
+    state.nextId = 1;
+    state.unlockedLandmarks = [];
+    state.pendingLandmarks = [];
+    state.undoStack = [];
+    state.stats = {
+      placed: 1,
+      questsDone: 0,
+      perfectMatches: 0,
+      maxForest: 1,
+      maxVillage: 1,
+      maxWheat: 1,
+      maxRiver: 0,
+      playSeconds: 0,
+    };
+
+    // Starter center tile: cozy welcoming meadow + village + forest + wheat
+    const startTile = {
+      id: state.nextId++,
+      q: 0,
+      r: 0,
+      edges: ['grass', 'forest', 'forest', 'wheat', 'village', 'grass'],
+      seed: 424242,
+      landmark: null,
+      placedAt: 0,
+    };
+    state.tiles.set(keyOf(0, 0), startTile);
+    rebuildFrontier();
+
+    // Hand-tuned welcoming first 3 tiles so early placements feel effortless & rewarding
+    state.queue.push({
+      id: state.nextId++,
+      edges: ['forest', 'forest', 'forest', 'grass', 'grass', 'wheat'],
+      seed: Math.floor(Math.random() * 1e9),
+      landmark: null,
+      questSpec: { biome: 'forest', target: 4, rewardTiles: 5 },
+    });
+    state.queue.push({
+      id: state.nextId++,
+      edges: ['village', 'village', 'grass', 'wheat', 'wheat', 'grass'],
+      seed: Math.floor(Math.random() * 1e9),
+      landmark: null,
+      questSpec: { biome: 'village', target: 3, rewardTiles: 5 },
+    });
+    ensureQueue(4);
+
+    // Reset camera nicely centered
+    state.camera.x = 0;
+    state.camera.y = 0;
+    state.camera.targetX = 0;
+    state.camera.targetY = 0;
+    state.camera.zoom = 1.05;
+    state.camera.targetZoom = 1.05;
+
+    updateUI();
+    saveGame();
+  }
+
+  /* =========================================================================
+     SAVE / LOAD PERSISTENCE
+     ========================================================================= */
+  function serializeState() {
+    return {
+      version: 1,
+      mode: state.mode,
+      theme: state.theme,
+      tiles: Array.from(state.tiles.entries()),
+      queue: state.queue,
+      quests: state.quests,
+      score: state.score,
+      tilesLeft: state.tilesLeft === Infinity ? 'INF' : state.tilesLeft,
+      nextId: state.nextId,
+      unlockedLandmarks: state.unlockedLandmarks,
+      pendingLandmarks: state.pendingLandmarks,
+      stats: state.stats,
+      camera: { x: state.camera.targetX, y: state.camera.targetY, zoom: state.camera.targetZoom },
+    };
+  }
+
+  function applySerializedState(data) {
+    if (!data || !Array.isArray(data.tiles) || data.tiles.length === 0) return false;
+    state.mode = data.mode === 'classic' ? 'classic' : 'zen';
+    setTheme(data.theme && THEMES[data.theme] ? data.theme : 'pagi', true);
+    state.tiles = new Map(data.tiles);
+    state.queue = Array.isArray(data.queue) ? data.queue : [];
+    state.quests = Array.isArray(data.quests) ? data.quests : [];
+    state.score = Number(data.score) || 0;
+    state.tilesLeft = data.tilesLeft === 'INF' || state.mode === 'zen' ? Infinity : Math.max(0, Number(data.tilesLeft) || 0);
+    state.nextId = Number(data.nextId) || (state.tiles.size + 10);
+    state.unlockedLandmarks = Array.isArray(data.unlockedLandmarks) ? data.unlockedLandmarks : [];
+    state.pendingLandmarks = Array.isArray(data.pendingLandmarks) ? data.pendingLandmarks : [];
+    state.stats = Object.assign({
+      placed: state.tiles.size, questsDone: 0, perfectMatches: 0,
+      maxForest: 0, maxVillage: 0, maxWheat: 0, maxRiver: 0, playSeconds: 0,
+    }, data.stats || {});
+    if (data.camera) {
+      state.camera.x = state.camera.targetX = Number(data.camera.x) || 0;
+      state.camera.y = state.camera.targetY = Number(data.camera.y) || 0;
+      state.camera.zoom = state.camera.targetZoom = clamp(Number(data.camera.zoom) || 1, 0.35, 2.2);
+    }
+    state.undoStack = [];
+    rebuildFrontier();
+    ensureQueue(4);
+    updateUI();
+    return true;
+  }
+
+  function saveGame() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(serializeState()));
+    } catch (_) { /* ignore storage quota errors */ }
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      return applySerializedState(data);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /* =========================================================================
+     AMBIENT LIFE INITIALIZATION (Clouds, Birds, Boats, Balloons, Fireflies, Rain)
+     ========================================================================= */
+  function initAmbientWorld() {
+    state.clouds = [];
+    for (let i = 0; i < 12; i++) {
+      state.clouds.push({
+        x: (Math.random() - 0.5) * 2600,
+        y: (Math.random() - 0.5) * 1800,
+        scale: 0.7 + Math.random() * 1.15,
+        speed: 7 + Math.random() * 9,
+      });
+    }
+    state.birds = [];
+    for (let i = 0; i < 3; i++) {
+      state.birds.push({
+        x: (Math.random() - 0.5) * 1600,
+        y: (Math.random() - 0.5) * 1200,
+        vx: 22 + Math.random() * 14,
+        vy: -5 + Math.random() * 10,
+        count: 3 + Math.floor(Math.random() * 3),
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    state.boats = [];
+    for (let i = 0; i < 4; i++) {
+      const angle = (i / 4) * Math.PI * 2 + 0.4;
+      state.boats.push({
+        angle,
+        dist: 420 + i * 110,
+        speed: (0.04 + Math.random() * 0.03) * (i % 2 === 0 ? 1 : -1),
+        color: ['#f4ece1', '#e88b6d', '#f2cf75', '#d9e5e8'][i % 4],
+      });
+    }
+    state.balloons = [{
+      x: -360,
+      y: -180,
+      vx: 10,
+      vy: 3.5,
+      phase: 0,
+    }];
+    state.fireflies = [];
+    for (let i = 0; i < 45; i++) {
+      state.fireflies.push({
+        x: (Math.random() - 0.5) * 1600,
+        y: (Math.random() - 0.5) * 1200,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.8 + Math.random() * 1.2,
+      });
+    }
+    state.raindrops = [];
+    for (let i = 0; i < 110; i++) {
+      state.raindrops.push({
+        x: Math.random(),
+        y: Math.random(),
+        len: 12 + Math.random() * 14,
+        speed: 0.75 + Math.random() * 0.5,
+      });
+    }
+  }
+
+  function spawnBurst(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 28 + Math.random() * 88;
+      state.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 18,
+        size: 2.5 + Math.random() * 3.8,
+        color,
+        life: 0.7 + Math.random() * 0.55,
+        maxLife: 1.25,
+      });
+    }
+  }
+
+  function addFloatingText(x, y, text, color = '#fff') {
+    state.floatingTexts.push({ x, y, text, color, life: 1.45, maxLife: 1.45 });
+  }
+
+  /* =========================================================================
+     STORYBOOK PROCEDURAL HEX ART RENDERER (HTML5 Canvas 2D)
+     ========================================================================= */
+  function traceHexPath(ctx, cx, cy, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const v = hexVertex(cx, cy, r, i);
+      if (i === 0) ctx.moveTo(v.x, v.y);
+      else ctx.lineTo(v.x, v.y);
+    }
+    ctx.closePath();
+  }
+
+  function drawBiomeWedge(ctx, cx, cy, r, e, biome, rand, time, themeObj) {
+    const v0 = hexVertex(cx, cy, r, e);
+    const v1 = hexVertex(cx, cy, r, (e + 1) % 6);
+    const mid = { x: (v0.x + v1.x) / 2, y: (v0.y + v1.y) / 2 };
+
+    // Base ground fill for wedge
+    const baseBiome = biome === 'river' ? 'grass' : biome;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(v0.x, v0.y);
+    ctx.lineTo(v1.x, v1.y);
+    ctx.closePath();
+    ctx.fillStyle = BIOMES[baseBiome].color;
+    ctx.fill();
+
+    // Subtle soft shading variation per wedge
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+
+    // Wedge interior anchor (56% out from center toward edge midpoint)
+    const bx = lerp(cx, mid.x, 0.56);
+    const by = lerp(cy, mid.y, 0.56);
+    const tx = (v1.x - v0.x);
+    const ty = (v1.y - v0.y);
+
+    if (baseBiome === 'grass') {
+      // Soft meadow tufts & tiny wildflowers
+      for (let i = 0; i < 3; i++) {
+        const u = 0.34 + rand() * 0.44;
+        const w = (rand() - 0.5) * 0.45 * u;
+        const px = lerp(cx, mid.x, u) + tx * w;
+        const py = lerp(cy, mid.y, u) + ty * w;
+        ctx.fillStyle = BIOMES.grass.dark;
+        ctx.beginPath();
+        ctx.arc(px, py, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        if (rand() < 0.45) {
+          ctx.fillStyle = rand() < 0.5 ? '#fff8d6' : '#f3b7c4';
+          ctx.beginPath();
+          ctx.arc(px + 1.5, py - 1.5, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (baseBiome === 'wheat') {
+      // Rhythmic golden crop rows rippling in the wind
+      const sway = Math.sin(time * 2.1 + cx * 0.02 + e) * 1.4;
+      ctx.strokeStyle = BIOMES.wheat.dark;
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+      for (let row = 0; row < 3; row++) {
+        const u = 0.36 + row * 0.21;
+        const span = 0.28 * u;
+        const p1x = lerp(cx, mid.x, u) - tx * span;
+        const p1y = lerp(cy, mid.y, u) - ty * span;
+        const p2x = lerp(cx, mid.x, u) + tx * span;
+        const p2y = lerp(cy, mid.y, u) + ty * span;
+        ctx.beginPath();
+        ctx.moveTo(p1x, p1y);
+        ctx.quadraticCurveTo((p1x + p2x) / 2 + sway, (p1y + p2y) / 2 - 1.5, p2x, p2y);
+        ctx.stroke();
+      }
+      // Occasional tiny hay bale
+      if (rand() < 0.32) {
+        ctx.fillStyle = '#c58f32';
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 4.2, 3, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f0cc75';
+        ctx.beginPath();
+        ctx.ellipse(bx - 1, by - 1, 2.5, 1.8, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (baseBiome === 'forest') {
+      // Stylized layered pine & oak trees with wind sway
+      const trees = [];
+      for (let i = 0; i < 4; i++) {
+        const u = 0.34 + rand() * 0.45;
+        const w = (rand() - 0.5) * 0.56 * u;
+        trees.push({
+          x: lerp(cx, mid.x, u) + tx * w,
+          y: lerp(cy, mid.y, u) + ty * w,
+          s: 0.78 + rand() * 0.42,
+          pine: rand() < 0.65,
+          ph: rand() * 6,
+        });
+      }
+      trees.sort((a, b) => a.y - b.y);
+      for (const tr of trees) {
+        const sway = Math.sin(time * 1.7 + tr.ph + cx * 0.015) * 1.1;
+        // Shadow
+        ctx.fillStyle = 'rgba(20, 42, 26, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(tr.x + 2, tr.y + 1.5, 5.2 * tr.s, 2.6 * tr.s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (tr.pine) {
+          ctx.fillStyle = '#2c5434';
+          ctx.beginPath();
+          ctx.moveTo(tr.x + sway, tr.y - 13 * tr.s);
+          ctx.lineTo(tr.x - 5.2 * tr.s, tr.y + 1);
+          ctx.lineTo(tr.x + 5.2 * tr.s, tr.y + 1);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#477b4f';
+          ctx.beginPath();
+          ctx.moveTo(tr.x + sway, tr.y - 13 * tr.s);
+          ctx.lineTo(tr.x - 3.6 * tr.s, tr.y - 4.5 * tr.s);
+          ctx.lineTo(tr.x + 3.6 * tr.s, tr.y - 4.5 * tr.s);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#6c4d35';
+          ctx.fillRect(tr.x - 1, tr.y - 4 * tr.s, 2, 5 * tr.s);
+          ctx.fillStyle = '#3d7045';
+          ctx.beginPath();
+          ctx.arc(tr.x + sway * 0.7, tr.y - 6.5 * tr.s, 5.2 * tr.s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#61965c';
+          ctx.beginPath();
+          ctx.arc(tr.x - 1.4 + sway * 0.7, tr.y - 8 * tr.s, 3.2 * tr.s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (baseBiome === 'village') {
+      // Warm cobbled yard + cozy cottage with terracotta roof & glowing window
+      ctx.fillStyle = 'rgba(154, 130, 100, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 1, 9, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const hw = 9.5;
+      const hh = 7.2;
+      const hx = bx;
+      const hy = by - 1;
+      const roofPalette = ['#c95d3e', '#b85038', '#d47448', '#7d5a4f'];
+      const roofColor = roofPalette[Math.floor(rand() * roofPalette.length)];
+
+      // House shadow
+      ctx.fillStyle = 'rgba(38, 30, 22, 0.24)';
+      ctx.fillRect(hx - hw / 2 + 2, hy - hh / 2 + 2, hw, hh);
+      // Cream walls
+      ctx.fillStyle = '#f5ebd6';
+      ctx.fillRect(hx - hw / 2, hy - hh / 2, hw, hh);
+      // Warm glowing window
+      ctx.fillStyle = themeObj.windowGlow ? '#ffd86b' : '#5e6d70';
+      ctx.fillRect(hx - 1.6, hy - 0.5, 3.2, 3.2);
+      if (themeObj.windowGlow) {
+        ctx.fillStyle = 'rgba(255, 212, 102, 0.35)';
+        ctx.beginPath();
+        ctx.arc(hx, hy + 1, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Pitched roof
+      ctx.fillStyle = roofColor;
+      ctx.beginPath();
+      ctx.moveTo(hx - hw / 2 - 2, hy - hh / 2 + 0.5);
+      ctx.lineTo(hx, hy - hh / 2 - 6);
+      ctx.lineTo(hx + hw / 2 + 2, hy - hh / 2 + 0.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gentle rising smoke wisp on ~50% of cottages
+      if (rand() < 0.55) {
+        const t = (time * 0.65 + e + cx * 0.01) % 1;
+        ctx.fillStyle = `rgba(255, 252, 245, ${(1 - t) * 0.55})`;
+        ctx.beginPath();
+        ctx.arc(hx + 3 + Math.sin(t * 5) * 2.5, hy - hh / 2 - 5 - t * 14, 1.5 + t * 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function drawRiversOnTile(ctx, cx, cy, r, edges, time) {
+    const riverEdges = [];
+    for (let e = 0; e < 6; e++) {
+      if (edges[e] === 'river') riverEdges.push(e);
+    }
+    if (riverEdges.length === 0) return;
+
+    const mids = riverEdges.map(e => edgeMidpoint(cx, cy, r, e));
+
+    // Riverbank sandy outline
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const drawPaths = (width, style) => {
+      ctx.strokeStyle = style;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      if (mids.length === 1) {
+        ctx.moveTo(mids[0].x, mids[0].y);
+        ctx.lineTo(cx, cy);
+      } else if (mids.length === 2) {
+        ctx.moveTo(mids[0].x, mids[0].y);
+        ctx.quadraticCurveTo(cx, cy, mids[1].x, mids[1].y);
+      } else {
+        for (const m of mids) {
+          ctx.moveTo(m.x, m.y);
+          ctx.lineTo(cx, cy);
+        }
+      }
+      ctx.stroke();
+    };
+
+    drawPaths(r * 0.34, '#d8cba4');       // sandy banks
+    drawPaths(r * 0.25, '#4b9cb2');       // deep water
+    drawPaths(r * 0.14, '#6ec0d4');       // center current
+
+    // Spring pond if single river edge
+    if (mids.length === 1) {
+      ctx.fillStyle = '#d8cba4';
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.23, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#53a5ba';
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.17, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Animated shimmering flow dashes
+    ctx.save();
+    ctx.strokeStyle = 'rgba(235, 252, 255, 0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 9]);
+    ctx.lineDashOffset = -time * 16;
+    ctx.beginPath();
+    if (mids.length === 2) {
+      ctx.moveTo(mids[0].x, mids[0].y);
+      ctx.quadraticCurveTo(cx, cy, mids[1].x, mids[1].y);
+    } else {
+      for (const m of mids) {
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(cx, cy);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawLandmark(ctx, cx, cy, r, landmarkId, time, themeObj) {
+    ctx.save();
+    if (landmarkId === 'windmill') {
+      // Base tower
+      ctx.fillStyle = 'rgba(30,25,20,0.22)';
+      ctx.beginPath(); ctx.ellipse(cx + 3, cy + 7, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#efe5d2';
+      ctx.beginPath();
+      ctx.moveTo(cx - 8, cy + 7);
+      ctx.lineTo(cx - 5, cy - 12);
+      ctx.lineTo(cx + 5, cy - 12);
+      ctx.lineTo(cx + 8, cy + 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#b94e34';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 12, 6, Math.PI, 0);
+      ctx.fill();
+      // Rotating wooden sails
+      ctx.save();
+      ctx.translate(cx, cy - 10);
+      ctx.rotate(time * 0.85);
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.strokeStyle = '#6c492e';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -18); ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 248, 232, 0.92)';
+        ctx.fillRect(1, -17, 5, 11);
+      }
+      ctx.fillStyle = '#5c3c24';
+      ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (landmarkId === 'sakura') {
+      // Soft blooming cherry blossom canopy + drifting petals
+      const blobs = [
+        { dx: -10, dy: -4, rad: 10 },
+        { dx: 10, dy: -3, rad: 9.5 },
+        { dx: 0, dy: -12, rad: 12 },
+        { dx: -5, dy: 4, rad: 8.5 },
+        { dx: 6, dy: 5, rad: 8 },
+      ];
+      ctx.fillStyle = 'rgba(65, 35, 48, 0.22)';
+      ctx.beginPath(); ctx.ellipse(cx + 2, cy + 9, 17, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6a493c';
+      ctx.fillRect(cx - 2.5, cy - 4, 5, 12);
+      for (const b of blobs) {
+        const sw = Math.sin(time * 1.4 + b.dx) * 1.1;
+        ctx.fillStyle = '#f2a2bb';
+        ctx.beginPath(); ctx.arc(cx + b.dx + sw, cy + b.dy, b.rad, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd0e0';
+        ctx.beginPath(); ctx.arc(cx + b.dx - 2 + sw, cy + b.dy - 2.5, b.rad * 0.58, 0, Math.PI * 2); ctx.fill();
+      }
+      // Drifting petals
+      for (let i = 0; i < 4; i++) {
+        const pt = (time * 0.35 + i * 0.25) % 1;
+        ctx.fillStyle = `rgba(255, 212, 226, ${1 - pt})`;
+        ctx.beginPath();
+        ctx.ellipse(cx - 10 + i * 7 + Math.sin(pt * 6) * 5, cy - 10 + pt * 26, 2.2, 1.3, pt * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (landmarkId === 'lighthouse') {
+      // Rotating golden light beam
+      const beamAngle = time * 0.7;
+      ctx.save();
+      ctx.translate(cx, cy - 22);
+      ctx.rotate(beamAngle);
+      const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 62);
+      grad.addColorStop(0, themeObj.windowGlow ? 'rgba(255, 236, 150, 0.65)' : 'rgba(255, 240, 170, 0.22)');
+      grad.addColorStop(1, 'rgba(255, 236, 150, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 62, -0.25, 0.25);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Tower stripes
+      ctx.fillStyle = 'rgba(20, 30, 35, 0.26)';
+      ctx.beginPath(); ctx.ellipse(cx + 3, cy + 8, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#faf5eb';
+      ctx.beginPath();
+      ctx.moveTo(cx - 7, cy + 8); ctx.lineTo(cx - 4.5, cy - 20);
+      ctx.lineTo(cx + 4.5, cy - 20); ctx.lineTo(cx + 7, cy + 8);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#d14d3a';
+      ctx.fillRect(cx - 6, cy - 2, 12, 5);
+      ctx.fillRect(cx - 5.2, cy - 13, 10.4, 5);
+      ctx.fillStyle = '#ffe27a';
+      ctx.fillRect(cx - 3.5, cy - 24, 7, 4.5);
+      ctx.fillStyle = '#b93b2a';
+      ctx.beginPath();
+      ctx.moveTo(cx - 5.5, cy - 24); ctx.lineTo(cx, cy - 30); ctx.lineTo(cx + 5.5, cy - 24);
+      ctx.closePath(); ctx.fill();
+    } else if (landmarkId === 'tower') {
+      // Cozy village clock / bell tower
+      ctx.fillStyle = 'rgba(30,25,20,0.24)';
+      ctx.beginPath(); ctx.ellipse(cx + 2, cy + 9, 12, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e8dbc6';
+      ctx.fillRect(cx - 7, cy - 18, 14, 26);
+      ctx.fillStyle = '#536878';
+      ctx.beginPath();
+      ctx.moveTo(cx - 9, cy - 18); ctx.lineTo(cx, cy - 31); ctx.lineTo(cx + 9, cy - 18);
+      ctx.closePath(); ctx.fill();
+      // Clock face
+      ctx.fillStyle = themeObj.windowGlow ? '#ffe699' : '#fffdf7';
+      ctx.beginPath(); ctx.arc(cx, cy - 10, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#3c454a'; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy - 13);
+      ctx.moveTo(cx, cy - 10); ctx.lineTo(cx + 2.5, cy - 10); ctx.stroke();
+    } else if (landmarkId === 'lotus') {
+      // Sparkling pond with lily pads & pink lotus flowers
+      ctx.fillStyle = '#479bb0';
+      ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6cc0d4';
+      ctx.beginPath(); ctx.arc(cx - 2, cy - 2, 15, 0, Math.PI * 2); ctx.fill();
+      const pads = [{ x: -7, y: -4, r: 5.5 }, { x: 8, y: 3, r: 6 }, { x: -3, y: 9, r: 4.8 }];
+      for (const p of pads) {
+        ctx.fillStyle = '#4b8f54';
+        ctx.beginPath(); ctx.arc(cx + p.x, cy + p.y, p.r, 0.3, Math.PI * 2 - 0.3); ctx.lineTo(cx + p.x, cy + p.y); ctx.fill();
+      }
+      const pulse = 1 + Math.sin(time * 2) * 0.08;
+      ctx.fillStyle = '#f8a5c2';
+      ctx.beginPath(); ctx.arc(cx + 8, cy + 3, 3.3 * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffeaa7';
+      ctx.beginPath(); ctx.arc(cx + 8, cy + 3, 1.3, 0, Math.PI * 2); ctx.fill();
+    } else if (landmarkId === 'pavilion') {
+      // Serene tiered wooden gazebo
+      ctx.fillStyle = 'rgba(25, 30, 22, 0.25)';
+      ctx.beginPath(); ctx.ellipse(cx + 2, cy + 8, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8b5e3c';
+      ctx.fillRect(cx - 8, cy - 5, 2.5, 12);
+      ctx.fillRect(cx + 5.5, cy - 5, 2.5, 12);
+      ctx.fillStyle = '#c4513d';
+      ctx.beginPath();
+      ctx.moveTo(cx - 14, cy - 3);
+      ctx.quadraticCurveTo(cx, cy - 11, cx + 14, cy - 3);
+      ctx.lineTo(cx + 9, cy - 10);
+      ctx.lineTo(cx - 9, cy - 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, cy - 10);
+      ctx.lineTo(cx, cy - 18);
+      ctx.lineTo(cx + 10, cy - 10);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawFullHexTile(ctx, cx, cy, r, tile, opts = {}) {
+    const {
+      time = state.time,
+      themeObj = THEMES[state.theme],
+      elevation = 7,
+      alpha = 1,
+      scale = 1,
+      rotationOffset = 0,
+      isPreview = false,
+    } = opts;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy);
+    if (scale !== 1) ctx.scale(scale, scale);
+    if (rotationOffset !== 0) ctx.rotate(rotationOffset);
+
+    // 1. 3D Wooden / Earthy Rim underneath
+    if (elevation > 0) {
+      traceHexPath(ctx, 0, elevation, r);
+      ctx.fillStyle = themeObj.rimDark;
+      ctx.fill();
+      traceHexPath(ctx, 0, elevation * 0.55, r);
+      ctx.fillStyle = themeObj.rim;
+      ctx.fill();
+    }
+
+    // 2. Clip inside hex face and draw 6 biome wedges
+    ctx.save();
+    traceHexPath(ctx, 0, 0, r);
+    ctx.clip();
+
+    const rand = mulberry32(tile.seed || 12345);
+    for (let e = 0; e < 6; e++) {
+      drawBiomeWedge(ctx, 0, 0, r, e, tile.edges[e], rand, time, themeObj);
+    }
+
+    // Center soft blend dot to prevent sharp pizza-slice center seam
+    const counts = {};
+    tile.edges.forEach(b => { if (b !== 'river') counts[b] = (counts[b] || 0) + 1; });
+    const topBiome = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || 'grass';
+    ctx.fillStyle = BIOMES[topBiome].color;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.17, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rivers overlay cleanly on top of terrain
+    drawRiversOnTile(ctx, 0, 0, r, tile.edges, time);
+
+    ctx.restore(); // end clip
+
+    // 3. Landmark on top (can protrude slightly above top edge for 3D charm!)
+    if (tile.landmark) {
+      drawLandmark(ctx, 0, 0, r, tile.landmark, time, themeObj);
+    }
+
+    // 4. Crisp storybook tile outline
+    traceHexPath(ctx, 0, 0, r);
+    ctx.strokeStyle = isPreview ? 'rgba(255, 252, 240, 0.85)' : 'rgba(54, 46, 36, 0.28)';
+    ctx.lineWidth = isPreview ? 2.2 : 1.3;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  /* =========================================================================
+     MAIN CANVAS RENDERING LOOP
+     ========================================================================= */
+  const canvas = document.getElementById('world');
+  const ctx = canvas.getContext('2d');
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resizeCanvas() {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    canvas.style.width = viewW + 'px';
+    canvas.style.height = viewH + 'px';
+  }
+
+  function screenToWorld(sx, sy) {
+    return {
+      x: (sx - viewW / 2) / state.camera.zoom + state.camera.x,
+      y: (sy - viewH / 2) / state.camera.zoom + state.camera.y,
+    };
+  }
+
+  function drawOceanBackground(themeObj) {
+    const grad = ctx.createLinearGradient(0, 0, 0, viewH);
+    grad.addColorStop(0, themeObj.waterTop);
+    grad.addColorStop(1, themeObj.waterBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // Subtle parallax wave ripples in world space
+    ctx.save();
+    ctx.translate(viewW / 2, viewH / 2);
+    ctx.scale(state.camera.zoom, state.camera.zoom);
+    ctx.translate(-state.camera.x, -state.camera.y);
+
+    const spanX = (viewW / state.camera.zoom) * 0.65;
+    const spanY = (viewH / state.camera.zoom) * 0.65;
+    const minX = Math.floor((state.camera.x - spanX) / 140) * 140;
+    const maxX = state.camera.x + spanX + 140;
+    const minY = Math.floor((state.camera.y - spanY) / 90) * 90;
+    const maxY = state.camera.y + spanY + 90;
+
+    ctx.strokeStyle = themeObj.wave;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (let wy = minY; wy <= maxY; wy += 90) {
+      const offset = ((Math.round(wy / 90) % 2) * 70);
+      for (let wx = minX; wx <= maxX; wx += 140) {
+        const drift = Math.sin(state.time * 0.9 + wx * 0.01 + wy * 0.01) * 8;
+        ctx.beginPath();
+        ctx.moveTo(wx + offset + drift, wy);
+        ctx.quadraticCurveTo(wx + offset + drift + 16, wy - 4, wx + offset + drift + 32, wy);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawAmbientBoats(themeObj) {
+    if (state.stats.placed < 8) return;
+    const count = Math.min(state.boats.length, Math.floor(state.stats.placed / 8));
+    for (let i = 0; i < count; i++) {
+      const b = state.boats[i];
+      const bx = Math.cos(b.angle) * b.dist;
+      const by = Math.sin(b.angle) * b.dist * 0.8;
+      // Only draw if over open water (far from placed tiles)
+      const h = pixelToHex(bx, by);
+      if (state.tiles.has(keyOf(h.q, h.r))) continue;
+
+      const bob = Math.sin(state.time * 2.4 + i) * 1.5;
+      ctx.save();
+      ctx.translate(bx, by + bob);
+      // Water wake
+      ctx.strokeStyle = themeObj.wave;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 11, 3.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      // Hull
+      ctx.fillStyle = '#785038';
+      ctx.beginPath();
+      ctx.moveTo(-9, 1); ctx.lineTo(9, 1); ctx.lineTo(6, 5); ctx.lineTo(-6, 5);
+      ctx.closePath(); ctx.fill();
+      // Sail
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.moveTo(0, -13); ctx.lineTo(8, 0); ctx.lineTo(0, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawFrontierSlots(themeObj) {
+    const hoverKey = state.hoverHex ? keyOf(state.hoverHex.q, state.hoverHex.r) : null;
+    for (const [k, slot] of state.frontier.entries()) {
+      const pos = hexToPixel(slot.q, slot.r);
+      const isHovered = k === hoverKey;
+      traceHexPath(ctx, pos.x, pos.y, HEX_R - 3);
+      ctx.fillStyle = isHovered ? 'rgba(255, 250, 235, 0.22)' : 'rgba(255, 255, 255, 0.08)';
+      ctx.fill();
+      ctx.strokeStyle = isHovered ? 'rgba(255, 250, 232, 0.65)' : 'rgba(255, 255, 255, 0.20)';
+      ctx.lineWidth = isHovered ? 2 : 1.2;
+      ctx.setLineDash([5, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  function drawHoverPreview(themeObj) {
+    if (!state.hoverHex || state.queue.length === 0) return;
+    if (state.mode === 'classic' && state.tilesLeft <= 0) return;
+    const k = keyOf(state.hoverHex.q, state.hoverHex.r);
+    if (!state.frontier.has(k)) return;
+
+    const pos = hexToPixel(state.hoverHex.q, state.hoverHex.r);
+    const current = state.queue[0];
+    const evalRes = evaluatePlacement(state.hoverHex.q, state.hoverHex.r, current.edges);
+
+    const floatY = -5 + Math.sin(state.time * 4) * 2;
+    drawFullHexTile(ctx, pos.x, pos.y + floatY, HEX_R, current, {
+      time: state.time,
+      themeObj,
+      elevation: 4,
+      alpha: 0.88,
+      rotationOffset: state.previewRotAnim,
+      isPreview: true,
+    });
+
+    // Edge-match glowing indicators
+    for (let e = 0; e < 6; e++) {
+      if (evalRes.edgeStatus[e] === 'empty') continue;
+      const v0 = hexVertex(pos.x, pos.y + floatY, HEX_R + 1, e);
+      const v1 = hexVertex(pos.x, pos.y + floatY, HEX_R + 1, (e + 1) % 6);
+      const mid = { x: (v0.x + v1.x) / 2, y: (v0.y + v1.y) / 2 };
+      ctx.save();
+      if (evalRes.edgeStatus[e] === 'match') {
+        ctx.strokeStyle = evalRes.isPerfect ? '#ffd166' : '#a8f08a';
+        ctx.lineWidth = 4.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(v0.x, v0.y); ctx.lineTo(v1.x, v1.y); ctx.stroke();
+        // Little sparkle dot at matched midpoint
+        ctx.fillStyle = '#fffbe6';
+        ctx.beginPath(); ctx.arc(mid.x, mid.y, 3.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(v0.x, v0.y); ctx.lineTo(v1.x, v1.y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Update contextual hint pill
+    const hint = document.getElementById('hintBar');
+    if (evalRes.isPerfect) {
+      hint.textContent = '🌟 Cocok Sempurna 6/6! (+100 bonus Harmoni)';
+      hint.classList.add('show');
+    } else if (evalRes.matches > 0) {
+      hint.textContent = `✨ ${evalRes.matches} sisi cocok • Klik untuk pasang, Klik kanan untuk putar`;
+      hint.classList.add('show');
+    } else {
+      hint.textContent = 'Klik untuk pasang • Putar (Q/E/Klik kanan) untuk mencocokkan sisi';
+      hint.classList.add('show');
+    }
+  }
+
+  function drawQuestBadges() {
+    for (const q of state.quests) {
+      const tile = state.tiles.get(q.key);
+      if (!tile) continue;
+      const pos = hexToPixel(tile.q, tile.r);
+      const bob = Math.sin(state.time * 2.8 + q.id) * 3;
+      const bx = pos.x;
+      const by = pos.y - 28 + bob;
+
+      ctx.save();
+      // Speech bubble pill
+      const label = `${BIOMES[q.biome].icon} ${q.current}/${q.target}`;
+      ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+      const tw = ctx.measureText(label).width;
+      const pw = tw + 18;
+      const ph = 24;
+
+      ctx.fillStyle = 'rgba(255, 251, 242, 0.95)';
+      ctx.strokeStyle = '#d46b42';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx - pw / 2, by - ph / 2, pw, ph, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pointer triangle
+      ctx.beginPath();
+      ctx.moveTo(bx - 5, by + ph / 2 - 1);
+      ctx.lineTo(bx + 5, by + ph / 2 - 1);
+      ctx.lineTo(bx, by + ph / 2 + 6);
+      ctx.closePath();
+      ctx.fillStyle = '#d46b42';
+      ctx.fill();
+
+      ctx.fillStyle = '#27362e';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, bx, by + 0.5);
+      ctx.restore();
+    }
+  }
+
+  function drawCloudsBirdsBalloons(themeObj) {
+    // Drifting clouds & soft shadows
+    for (const c of state.clouds) {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.scale(c.scale, c.scale);
+      // Shadow on terrain
+      ctx.fillStyle = themeObj.cloudShadow;
+      ctx.beginPath();
+      ctx.ellipse(26, 48, 56, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Fluffy cloud
+      ctx.fillStyle = themeObj.cloud;
+      ctx.beginPath();
+      ctx.arc(-22, 4, 22, 0, Math.PI * 2);
+      ctx.arc(2, -6, 28, 0, Math.PI * 2);
+      ctx.arc(28, 4, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Gliding bird flocks
+    ctx.strokeStyle = state.theme === 'malam' ? 'rgba(210, 230, 245, 0.35)' : 'rgba(55, 68, 62, 0.45)';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    for (const flock of state.birds) {
+      for (let i = 0; i < flock.count; i++) {
+        const bx = flock.x - i * 11;
+        const by = flock.y + (i % 2 === 0 ? -1 : 1) * i * 5;
+        const flap = Math.sin(state.time * 7 + flock.phase + i) * 3;
+        ctx.beginPath();
+        ctx.moveTo(bx - 5, by + flap);
+        ctx.quadraticCurveTo(bx - 2, by - 2, bx, by);
+        ctx.quadraticCurveTo(bx + 2, by - 2, bx + 5, by + flap);
+        ctx.stroke();
+      }
+    }
+
+    // Hot air balloon unlocked once valley grows cozy (18+ tiles)
+    if (state.stats.placed >= 18) {
+      for (const bl of state.balloons) {
+        const bob = Math.sin(state.time * 1.4) * 5;
+        ctx.save();
+        ctx.translate(bl.x, bl.y + bob);
+        // Shadow far below
+        ctx.fillStyle = 'rgba(20, 30, 28, 0.14)';
+        ctx.beginPath(); ctx.ellipse(18, 54, 14, 7, 0, 0, Math.PI * 2); ctx.fill();
+        // Basket
+        ctx.fillStyle = '#7c5334';
+        ctx.fillRect(-3.5, 11, 7, 5);
+        ctx.strokeStyle = 'rgba(90, 70, 50, 0.7)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-3, 11); ctx.lineTo(-5, 4);
+        ctx.moveTo(3, 11); ctx.lineTo(5, 4);
+        ctx.stroke();
+        // Envelope
+        ctx.fillStyle = '#e06d48';
+        ctx.beginPath(); ctx.arc(0, -6, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f4cb66';
+        ctx.beginPath(); ctx.ellipse(0, -6, 6.5, 13, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Fireflies at Dusk & Night
+    if (themeObj.fireflies) {
+      for (const ff of state.fireflies) {
+        const glow = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(state.time * 2.2 * ff.speed + ff.phase), 2);
+        const fx = ff.x + Math.sin(state.time * 0.7 + ff.phase) * 18;
+        const fy = ff.y + Math.cos(state.time * 0.6 + ff.phase) * 14;
+        ctx.fillStyle = `rgba(255, 232, 130, ${glow * 0.35})`;
+        ctx.beginPath(); ctx.arc(fx, fy, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(255, 248, 195, ${glow})`;
+        ctx.beginPath(); ctx.arc(fx, fy, 2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  function drawParticlesAndPopups() {
+    for (const p of state.particles) {
+      const a = clamp(p.life / p.maxLife, 0, 1);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.font = '800 15px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    for (const ft of state.floatingTexts) {
+      const a = clamp(ft.life / ft.maxLife, 0, 1);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(28, 36, 32, 0.55)';
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 1.5);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawScreenAtmosphere(themeObj) {
+    if (themeObj.ambientOverlay) {
+      ctx.fillStyle = themeObj.ambientOverlay;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+    if (themeObj.rain) {
+      ctx.strokeStyle = 'rgba(220, 240, 248, 0.34)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (const rd of state.raindrops) {
+        const rx = rd.x * viewW;
+        const ry = rd.y * viewH;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 3.5, ry + rd.len);
+      }
+      ctx.stroke();
+    }
+  }
+
+  function updateSimulation(dt) {
+    state.time += dt;
+
+    // Smooth camera lerp
+    const k = 1 - Math.exp(-10 * dt);
+    state.camera.x = lerp(state.camera.x, state.camera.targetX, k);
+    state.camera.y = lerp(state.camera.y, state.camera.targetY, k);
+    state.camera.zoom = lerp(state.camera.zoom, state.camera.targetZoom, k);
+
+    // Smooth tile rotation snap animation
+    state.previewRotAnim *= Math.exp(-15 * dt);
+    if (Math.abs(state.previewRotAnim) < 0.002) state.previewRotAnim = 0;
+
+    // Keyboard camera panning
+    const panSpeed = (460 / state.camera.zoom) * dt;
+    if (keysDown.has('w') || keysDown.has('arrowup')) state.camera.targetY -= panSpeed;
+    if (keysDown.has('s') || keysDown.has('arrowdown')) state.camera.targetY += panSpeed;
+    if (keysDown.has('a') || keysDown.has('arrowleft')) state.camera.targetX -= panSpeed;
+    if (keysDown.has('d') || keysDown.has('arrowright')) state.camera.targetX += panSpeed;
+
+    // Clouds
+    for (const c of state.clouds) {
+      c.x += c.speed * dt;
+      if (c.x > state.camera.x + 1500) c.x = state.camera.x - 1500;
+    }
+
+    // Birds
+    for (const f of state.birds) {
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      if (f.x > state.camera.x + 1200) {
+        f.x = state.camera.x - 1200;
+        f.y = state.camera.y + (Math.random() - 0.5) * 900;
+      }
+    }
+
+    // Boats
+    for (const b of state.boats) {
+      b.angle += b.speed * dt;
+    }
+
+    // Balloons
+    for (const bl of state.balloons) {
+      bl.x += bl.vx * dt;
+      bl.y += bl.vy * dt;
+      if (bl.x > state.camera.x + 1100) {
+        bl.x = state.camera.x - 1100;
+        bl.y = state.camera.y - 300 + Math.random() * 500;
+      }
+    }
+
+    // Raindrops
+    if (THEMES[state.theme].rain) {
+      for (const rd of state.raindrops) {
+        rd.y += rd.speed * dt;
+        rd.x -= rd.speed * 0.14 * dt;
+        if (rd.y > 1) { rd.y = -0.05; rd.x = Math.random(); }
+        if (rd.x < 0) rd.x += 1;
+      }
+    }
+
+    // Particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 80 * dt;
+    }
+
+    // Floating texts
+    for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = state.floatingTexts[i];
+      ft.life -= dt;
+      if (ft.life <= 0) { state.floatingTexts.splice(i, 1); continue; }
+      ft.y -= 28 * dt;
+    }
+  }
+
+  function renderFrame() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const themeObj = THEMES[state.theme];
+
+    drawOceanBackground(themeObj);
+
+    ctx.save();
+    ctx.translate(viewW / 2, viewH / 2);
+    ctx.scale(state.camera.zoom, state.camera.zoom);
+    ctx.translate(-state.camera.x, -state.camera.y);
+
+    drawAmbientBoats(themeObj);
+    drawFrontierSlots(themeObj);
+
+    // Sort placed tiles back-to-front by Y so 3D rims & tall landmarks overlap naturally
+    const sortedTiles = Array.from(state.tiles.values()).sort((a, b) => a.r - b.r || a.q - b.q);
+    for (const tile of sortedTiles) {
+      const pos = hexToPixel(tile.q, tile.r);
+      // Pop-in spring scale for freshly placed tiles
+      const age = state.time - (tile.placedAt || 0);
+      let popScale = 1;
+      if (age >= 0 && age < 0.28) {
+        const t = age / 0.28;
+        popScale = 0.72 + 0.28 * (1 + Math.sin(t * Math.PI) * 0.22);
+      }
+      drawFullHexTile(ctx, pos.x, pos.y, HEX_R, tile, {
+        time: state.time,
+        themeObj,
+        elevation: 7,
+        scale: popScale,
+      });
+    }
+
+    drawHoverPreview(themeObj);
+    drawQuestBadges();
+    drawCloudsBirdsBalloons(themeObj);
+    drawParticlesAndPopups();
+
+    ctx.restore();
+
+    drawScreenAtmosphere(themeObj);
+  }
+
+  /* =========================================================================
+     DOCK TILE PREVIEW CANVASES & UI UPDATES
+     ========================================================================= */
+  function renderPreviewCanvas(canvasId, tile, radius) {
+    const c = document.getElementById(canvasId);
+    if (!c) return;
+    const cctx = c.getContext('2d');
+    cctx.clearRect(0, 0, c.width, c.height);
+    if (!tile) return;
+    drawFullHexTile(cctx, c.width / 2, c.height / 2 - 2, radius, tile, {
+      time: 0,
+      themeObj: THEMES[state.theme],
+      elevation: 5,
+    });
+    if (tile.questSpec) {
+      cctx.font = '700 18px "Segoe UI", sans-serif';
+      cctx.textAlign = 'center';
+      cctx.textBaseline = 'middle';
+      cctx.fillStyle = 'rgba(255,250,240,0.94)';
+      cctx.beginPath(); cctx.arc(c.width - 22, 22, 16, 0, Math.PI * 2); cctx.fill();
+      cctx.strokeStyle = '#d46b42'; cctx.lineWidth = 2.5; cctx.stroke();
+      cctx.fillStyle = '#27362e';
+      cctx.fillText(BIOMES[tile.questSpec.biome].icon, c.width - 22, 23);
+    }
+  }
+
+  function renderDockPreviews() {
+    ensureQueue(3);
+    renderPreviewCanvas('previewCurrent', state.queue[0], 54);
+    renderPreviewCanvas('previewNext1', state.queue[1], 30);
+    renderPreviewCanvas('previewNext2', state.queue[2], 30);
+
+    const tag = document.getElementById('activeTileTag');
+    const cur = state.queue[0];
+    if (cur && cur.landmark) {
+      const lm = LANDMARKS.find(l => l.id === cur.landmark);
+      tag.textContent = lm ? `${lm.icon} Istimewa` : 'Istimewa';
+    } else if (cur && cur.questSpec) {
+      tag.textContent = '✨ Misi';
+    } else {
+      tag.textContent = 'Aktif';
+    }
+  }
+
+  function updateUI() {
+    document.getElementById('scoreVal').textContent = state.score.toLocaleString('id-ID');
+    document.getElementById('tilesVal').textContent = state.tiles.size.toLocaleString('id-ID');
+    document.getElementById('modeBadge').textContent = state.mode === 'zen' ? '🍃 Mode Santai' : '🧭 Mode Tantangan';
+    document.getElementById('deckCounter').innerHTML = state.mode === 'zen'
+      ? 'Tumpukan: <strong>∞</strong>'
+      : `Sisa Petak: <strong style="color:${state.tilesLeft <= 6 ? '#c94938' : 'inherit'}">${state.tilesLeft}</strong>`;
+    document.getElementById('btnUndo').disabled = state.undoStack.length === 0;
+
+    // Quest List
+    const qList = document.getElementById('questList');
+    document.getElementById('questDoneCount').textContent = `${state.stats.questsDone} selesai`;
+    if (state.quests.length === 0) {
+      qList.innerHTML = `<div style="font-size:12px;color:var(--ink-soft);padding:4px 2px;">Pasang petak baru untuk memunculkan misi alam...</div>`;
+    } else {
+      qList.innerHTML = '';
+      for (const q of state.quests) {
+        const b = BIOMES[q.biome];
+        const pct = clamp((q.current / q.target) * 100, 5, 100);
+        const el = document.createElement('div');
+        el.className = 'quest-item';
+        el.title = 'Klik untuk mengarahkan kamera ke petak misi ini';
+        el.innerHTML = `
+          <span class="quest-icon">${b.icon}</span>
+          <div class="quest-info">
+            <div class="quest-text">Hubungkan ${b.name}</div>
+            <div class="quest-bar"><div class="quest-bar-fill" style="width:${pct}%"></div></div>
+          </div>
+          <span class="quest-count">${q.current}/${q.target}</span>
+        `;
+        el.addEventListener('click', () => {
+          const tile = state.tiles.get(q.key);
+          if (tile) {
+            const p = hexToPixel(tile.q, tile.r);
+            state.camera.targetX = p.x;
+            state.camera.targetY = p.y;
+          }
+        });
+        qList.appendChild(el);
+      }
+    }
+
+    // Next Landmark progress pill
+    const nextLm = LANDMARKS.find(l => !state.unlockedLandmarks.includes(l.id));
+    const lmPill = document.getElementById('landmarkPill');
+    if (nextLm) {
+      lmPill.style.display = '';
+      const prevAt = LANDMARKS[LANDMARKS.indexOf(nextLm) - 1]?.unlockAt || 0;
+      const pct = clamp(((state.stats.placed - prevAt) / (nextLm.unlockAt - prevAt)) * 100, 4, 100);
+      document.getElementById('nextLmIcon').textContent = nextLm.icon;
+      document.getElementById('nextLmTitle').textContent = nextLm.name;
+      document.getElementById('nextLmSub').textContent = `Sisa ${Math.max(0, nextLm.unlockAt - state.stats.placed)} petak lagi`;
+      document.getElementById('nextLmBar').style.width = `${pct}%`;
+    } else {
+      document.getElementById('nextLmIcon').textContent = '🏆';
+      document.getElementById('nextLmTitle').textContent = 'Semua Monumen Terbuka!';
+      document.getElementById('nextLmSub').textContent = 'Nikmati lembah impianmu';
+      document.getElementById('nextLmBar').style.width = '100%';
+    }
+
+    renderDockPreviews();
+  }
+
+  function showToast(message) {
+    const stack = document.getElementById('toastStack');
+    const div = document.createElement('div');
+    div.className = 'toast';
+    div.textContent = message;
+    stack.appendChild(div);
+    setTimeout(() => div.remove(), 3400);
+  }
+
+  function setTheme(themeName, silent = false) {
+    if (!THEMES[themeName]) return;
+    state.theme = themeName;
+    document.body.setAttribute('data-theme', themeName);
+    document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-theme-btn') === themeName);
+    });
+    Sound.updateRain(themeName === 'hujan');
+    renderDockPreviews();
+    if (!silent) saveGame();
+  }
+
+  /* =========================================================================
+     MODALS & POSTCARD PHOTO EXPORT
+     ========================================================================= */
+  function openModal(id) {
+    document.getElementById(id)?.classList.add('open');
+  }
+  function closeModal(id) {
+    document.getElementById(id)?.classList.remove('open');
+  }
+
+  function formatDuration(sec) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = Math.floor(sec % 60);
+    if (h > 0) return `${h}j ${m}m`;
+    if (m > 0) return `${m}m ${s}d`;
+    return `${s} detik`;
+  }
+
+  function renderJournalModal() {
+    const statsEl = document.getElementById('journalStats');
+    const items = [
+      { v: state.score.toLocaleString('id-ID'), l: 'Total Harmoni' },
+      { v: state.tiles.size.toLocaleString('id-ID'), l: 'Petak Terpasang' },
+      { v: state.stats.questsDone, l: 'Misi Terselesaikan' },
+      { v: state.stats.perfectMatches, l: 'Cocok Sempurna (6/6)' },
+      { v: `🌲 ${state.stats.maxForest}  •  🏡 ${state.stats.maxVillage}`, l: 'Hutan & Desa Terbesar' },
+      { v: formatDuration(state.stats.playSeconds), l: 'Waktu Santai' },
+    ];
+    statsEl.innerHTML = items.map(it => `
+      <div class="j-card">
+        <div class="j-val">${it.v}</div>
+        <div class="j-lbl">${it.l}</div>
+      </div>
+    `).join('');
+
+    const grid = document.getElementById('landmarkGrid');
+    grid.innerHTML = LANDMARKS.map(lm => {
+      const unlocked = state.unlockedLandmarks.includes(lm.id);
+      return `
+        <div class="lm-chip ${unlocked ? '' : 'locked'}" title="${lm.desc}">
+          <span class="lm-e">${lm.icon}</span>
+          ${unlocked ? lm.name : `Petak ke-${lm.unlockAt}`}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openFinishModal() {
+    document.getElementById('finishSummary').textContent =
+      `Kamu berhasil membangun pulau seluas ${state.tiles.size} petak dengan ${state.score.toLocaleString('id-ID')} poin Harmoni!`;
+    document.getElementById('finishStats').innerHTML = `
+      <div class="j-card"><div class="j-val">${state.score.toLocaleString('id-ID')}</div><div class="j-lbl">Skor Harmoni</div></div>
+      <div class="j-card"><div class="j-val">${state.stats.questsDone}</div><div class="j-lbl">Misi Selesai</div></div>
+    `;
+    openModal('finishModal');
+  }
+
+  function exportPostcardPhoto() {
+    // Create framed postcard from current canvas view
+    const snap = document.createElement('canvas');
+    snap.width = canvas.width;
+    snap.height = canvas.height;
+    const sctx = snap.getContext('2d');
+    sctx.drawImage(canvas, 0, 0);
+
+    // Subtle warm postcard watermark in bottom-left
+    sctx.scale(dpr, dpr);
+    const pad = 22;
+    const text = `Lembah Santai  •  ${state.tiles.size} Petak  •  Harmoni ${state.score.toLocaleString('id-ID')}`;
+    sctx.font = '700 15px Georgia, serif';
+    const tw = sctx.measureText(text).width;
+    sctx.fillStyle = 'rgba(248, 243, 232, 0.88)';
+    sctx.beginPath();
+    sctx.roundRect(pad, viewH - pad - 38, tw + 28, 36, 12);
+    sctx.fill();
+    sctx.fillStyle = '#27362e';
+    sctx.textBaseline = 'middle';
+    sctx.fillText(text, pad + 14, viewH - pad - 20);
+
+    const a = document.createElement('a');
+    a.download = `lembah-santai-${state.tiles.size}-petak.png`;
+    a.href = snap.toDataURL('image/png');
+    a.click();
+    showToast('📷 Kartu pos lembahmu berhasil disimpan!');
+  }
+
+  /* =========================================================================
+     INPUT HANDLING (Mouse, Touch, Wheel, Keyboard)
+     ========================================================================= */
+  const keysDown = new Set();
+  let isPointerDown = false;
+  let isDragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let camStartX = 0;
+  let camStartY = 0;
+  let lastTapHexKey = null;
+
+  function updateHoverFromScreen(sx, sy) {
+    const w = screenToWorld(sx, sy);
+    const hex = pixelToHex(w.x, w.y);
+    const k = keyOf(hex.q, hex.r);
+    if (state.frontier.has(k)) {
+      state.hoverHex = hex;
+      canvas.classList.add('can-place');
+    } else {
+      state.hoverHex = null;
+      canvas.classList.remove('can-place');
+      document.getElementById('hintBar').classList.remove('show');
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) {
+      e.preventDefault();
+      rotateCurrentTile(1);
+      return;
+    }
+    if (e.button !== 0) return;
+    isPointerDown = true;
+    isDragging = false;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    camStartX = state.camera.targetX;
+    camStartY = state.camera.targetY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (isPointerDown) {
+      const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
+      if (!isDragging && Math.hypot(dx, dy) > 7) {
+        isDragging = true;
+        canvas.classList.add('dragging');
+      }
+      if (isDragging) {
+        state.camera.targetX = camStartX - dx / state.camera.zoom;
+        state.camera.targetY = camStartY - dy / state.camera.zoom;
+        return;
+      }
+    }
+    updateHoverFromScreen(e.clientX, e.clientY);
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    if (e.button !== 0) return;
+    const wasDragging = isDragging;
+    isPointerDown = false;
+    isDragging = false;
+    canvas.classList.remove('dragging');
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+
+    if (!wasDragging) {
+      updateHoverFromScreen(e.clientX, e.clientY);
+      if (state.hoverHex) {
+        const k = keyOf(state.hoverHex.q, state.hoverHex.r);
+        // On touch devices: first tap previews, second tap on same slot places!
+        if (e.pointerType === 'touch' && lastTapHexKey !== k) {
+          lastTapHexKey = k;
+          return;
+        }
+        lastTapHexKey = null;
+        placeCurrentTile(state.hoverHex.q, state.hoverHex.r);
+      }
+    }
+  });
+
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (e.shiftKey) {
+      rotateCurrentTile(e.deltaY > 0 ? 1 : -1);
+      return;
+    }
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    state.camera.targetZoom = clamp(state.camera.targetZoom * factor, 0.35, 2.2);
+  }, { passive: false });
+
+  window.addEventListener('keydown', (e) => {
+    if (document.querySelector('.modal-backdrop.open')) {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      }
+      return;
+    }
+    const key = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && key === 'z') {
+      e.preventDefault();
+      undoLastMove();
+      return;
+    }
+    keysDown.add(key);
+    if (key === 'q') rotateCurrentTile(-1);
+    else if (key === 'e' || key === 'r' || key === ' ') {
+      if (key === ' ') e.preventDefault();
+      rotateCurrentTile(1);
+    } else if (key === 'tab') {
+      e.preventDefault();
+      swapCurrentTile();
+    } else if (key === 'c') {
+      state.camera.targetX = 0;
+      state.camera.targetY = 0;
+      state.camera.targetZoom = 1.0;
+    } else if (key === '+' || key === '=') {
+      state.camera.targetZoom = clamp(state.camera.targetZoom * 1.15, 0.35, 2.2);
+    } else if (key === '-') {
+      state.camera.targetZoom = clamp(state.camera.targetZoom * 0.87, 0.35, 2.2);
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keysDown.delete(e.key.toLowerCase());
+  });
+
+  /* =========================================================================
+     BUTTON BINDINGS
+     ========================================================================= */
+  document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+    btn.addEventListener('click', () => setTheme(btn.getAttribute('data-theme-btn')));
+  });
+
+  document.getElementById('btnAudio').addEventListener('click', (e) => {
+    const next = !Sound.isEnabled();
+    Sound.setEnabled(next);
+    e.currentTarget.textContent = next ? '🔊' : '🔇';
+    Sound.updateRain(state.theme === 'hujan');
+    showToast(next ? '🔊 Suara santai dinyalakan' : '🔇 Suara dimatikan');
+  });
+
+  document.getElementById('btnJournal').addEventListener('click', () => {
+    renderJournalModal();
+    openModal('journalModal');
+  });
+
+  document.getElementById('btnPhoto').addEventListener('click', exportPostcardPhoto);
+  document.getElementById('btnSettings').addEventListener('click', () => openModal('settingsModal'));
+
+  document.getElementById('btnRotL').addEventListener('click', () => rotateCurrentTile(-1));
+  document.getElementById('btnRotR').addEventListener('click', () => rotateCurrentTile(1));
+  document.getElementById('activeTileBox').addEventListener('click', () => rotateCurrentTile(1));
+  document.getElementById('btnSwap').addEventListener('click', swapCurrentTile);
+  document.getElementById('btnUndo').addEventListener('click', undoLastMove);
+
+  document.getElementById('btnZoomIn').addEventListener('click', () => {
+    state.camera.targetZoom = clamp(state.camera.targetZoom * 1.2, 0.35, 2.2);
+  });
+  document.getElementById('btnZoomOut').addEventListener('click', () => {
+    state.camera.targetZoom = clamp(state.camera.targetZoom * 0.83, 0.35, 2.2);
+  });
+  document.getElementById('btnCenter').addEventListener('click', () => {
+    state.camera.targetX = 0;
+    state.camera.targetY = 0;
+    state.camera.targetZoom = 1.0;
+  });
+
+  // Welcome choices
+  document.getElementById('startZenBtn').addEventListener('click', () => {
+    startNewWorld('zen');
+    closeModal('welcomeModal');
+    showToast('🍃 Selamat bersantai di Lembah Santai!');
+  });
+  document.getElementById('startClassicBtn').addEventListener('click', () => {
+    startNewWorld('classic');
+    closeModal('welcomeModal');
+    showToast('🧭 Mode Tantangan dimulai! 45 petak siap dipasang.');
+  });
+
+  // Settings actions
+  document.getElementById('btnSwitchMode').addEventListener('click', () => {
+    if (state.mode === 'classic') {
+      state.mode = 'zen';
+      state.tilesLeft = Infinity;
+      showToast('🍃 Beralih ke Mode Santai (petak tak terbatas)');
+    } else {
+      state.mode = 'classic';
+      state.tilesLeft = 40;
+      showToast('🧭 Beralih ke Mode Tantangan (+40 petak)');
+    }
+    updateUI();
+    saveGame();
+    closeModal('settingsModal');
+  });
+
+  document.getElementById('btnExportSave').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(serializeState(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `lembah-santai-save-${state.tiles.size}petak.json`;
+    a.click();
+    showToast('💾 File simpanan berhasil diunduh');
+  });
+
+  const importInput = document.getElementById('importFileInput');
+  document.getElementById('btnImportSave').addEventListener('click', () => importInput.click());
+  importInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (applySerializedState(parsed)) {
+          saveGame();
+          closeModal('settingsModal');
+          showToast('📂 Dunia berhasil dimuat kembali!');
+        } else {
+          showToast('⚠️ File simpanan tidak valid');
+        }
+      } catch (_) {
+        showToast('⚠️ Gagal membaca file simpanan');
+      }
+    };
+    reader.readAsText(file);
+    importInput.value = '';
+  });
+
+  document.getElementById('btnNewZen').addEventListener('click', () => {
+    if (confirm('Mulai pulau baru di Mode Santai? Pulau saat ini akan diganti.')) {
+      startNewWorld('zen');
+      closeModal('settingsModal');
+      showToast('🌱 Pulau santai baru telah siap!');
+    }
+  });
+  document.getElementById('btnNewClassic').addEventListener('click', () => {
+    if (confirm('Mulai pulau baru di Mode Tantangan? Pulau saat ini akan diganti.')) {
+      startNewWorld('classic');
+      closeModal('settingsModal');
+      showToast('🧭 Pulau tantangan baru dimulai!');
+    }
+  });
+
+  // Classic finish modal actions
+  document.getElementById('btnContinueZen').addEventListener('click', () => {
+    state.mode = 'zen';
+    state.tilesLeft = Infinity;
+    updateUI();
+    saveGame();
+    closeModal('finishModal');
+    showToast('🍃 Melanjutkan lembahmu di Mode Santai!');
+  });
+  document.getElementById('btnFinishPhoto').addEventListener('click', exportPostcardPhoto);
+  document.getElementById('btnFinishRestart').addEventListener('click', () => {
+    startNewWorld('classic');
+    closeModal('finishModal');
+  });
+
+  // Close modal buttons & backdrop click
+  document.querySelectorAll('[data-close-modal]').forEach(btn => {
+    btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+  });
+  document.querySelectorAll('.modal-backdrop').forEach(bd => {
+    bd.addEventListener('click', (e) => {
+      if (e.target === bd && bd.id !== 'welcomeModal') {
+        bd.classList.remove('open');
+      }
+    });
+  });
+
+  /* =========================================================================
+     BOOTSTRAP & ANIMATION LOOP
+     ========================================================================= */
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  initAmbientWorld();
+
+  const hadSave = loadGame();
+  if (!hadSave) {
+    startNewWorld('zen');
+    openModal('welcomeModal');
+  } else {
+    showToast(`🌿 Selamat datang kembali! (${state.tiles.size} petak tersimpan)`);
+  }
+
+  // Track cozy playtime & periodic autosave
+  setInterval(() => {
+    if (!document.hidden) {
+      state.stats.playSeconds += 1;
+      if (state.stats.playSeconds % 15 === 0) saveGame();
+    }
+  }, 1000);
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min((ts - lastTs) / 1000, 0.05);
+    lastTs = ts;
+    updateSimulation(dt);
+    renderFrame();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
