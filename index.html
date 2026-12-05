@@ -1642,10 +1642,11 @@
   function lerp(a, b, t) { return a + (b - a) * t; }
 
   /* =========================================================================
-     PROCEDURAL COZY WEB AUDIO ENGINE (Zero external files)
+     PROCEDURAL COZY WEB AUDIO ENGINE (Zero external files — Full Loudness)
      ========================================================================= */
   const Sound = (() => {
     let ctx = null;
+    let masterBus = null;
     let enabled = true;
     let musicEnabled = true;
     let musicTimer = null;
@@ -1653,28 +1654,53 @@
     let rainNode = null;
     let rainTarget = 0;
     let unlocked = false;
+    let musicStep = 0;
+
     // Warm D Major Pentatonic frequencies
     const SCALE = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00, 987.77];
-    const MUSIC_NOTES = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99];
-    let lastNoteIdx = 2;
+    // Cozy pentatonic kalimba phrase motifs (indices into SCALE)
+    const MOTIFS = [
+      [0, 2, 3, 5, 4, 3, 2, 0],
+      [3, 5, 6, 7, 5, 3, 2, 3],
+      [2, 3, 5, 4, 2, 0, 1, 2],
+      [5, 4, 3, 2, 3, 5, 7, 5],
+    ];
+    let currentMotif = 0;
 
     function init() {
       if (!ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return false;
         ctx = new AudioCtx();
+        // Master boost + soft limiter so all sounds hit maximum clean loudness on laptop speakers
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -10;
+        comp.knee.value = 12;
+        comp.ratio.value = 8;
+        comp.attack.value = 0.004;
+        comp.release.value = 0.14;
+        const boost = ctx.createGain();
+        boost.gain.value = 1.65;
+        boost.connect(comp);
+        comp.connect(ctx.destination);
+        masterBus = boost;
       }
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
+      const wasUnlocked = unlocked;
       unlocked = true;
-      if (musicEnabled && !musicTimer) scheduleNextMusicNote();
-      if (rainTarget > 0) updateRainAudio(rainTarget);
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(() => {
+          if (musicEnabled && !musicTimer) playNextMusicBeat();
+          if (rainTarget > 0) updateRainAudio(rainTarget);
+        }).catch(() => {});
+      } else {
+        if (!wasUnlocked && musicEnabled && !musicTimer) playNextMusicBeat();
+        if (rainTarget > 0) updateRainAudio(rainTarget);
+      }
       return true;
     }
 
-    function playTone(freq, delay = 0, duration = 0.45, vol = 0.11, type = 'triangle', ignoreSfxToggle = false) {
-      if ((!ignoreSfxToggle && !enabled) || !init()) return;
+    function playTone(freq, delay = 0, duration = 0.5, vol = 0.55, type = 'triangle', ignoreSfxToggle = false) {
+      if ((!ignoreSfxToggle && !enabled) || !init() || !masterBus) return;
       const t0 = ctx.currentTime + delay;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -1684,50 +1710,63 @@
       osc.frequency.setValueAtTime(freq, t0);
 
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(1900, t0);
-      filter.frequency.exponentialRampToValueAtTime(520, t0 + duration);
+      filter.frequency.setValueAtTime(3200, t0);
+      filter.frequency.exponentialRampToValueAtTime(750, t0 + duration);
 
       gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.linearRampToValueAtTime(vol, t0 + 0.015);
+      gain.gain.linearRampToValueAtTime(vol, t0 + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
 
       osc.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(masterBus);
 
       osc.start(t0);
       osc.stop(t0 + duration + 0.04);
     }
 
-    function scheduleNextMusicNote() {
+    function playKalimbaNote(freq, vol = 0.48, duration = 1.35) {
+      // Rich fundamental + gentle octave shimmer so it cuts clearly through laptop speakers
+      playTone(freq, 0, duration, vol, 'triangle', true);
+      playTone(freq * 2, 0.005, duration * 0.45, vol * 0.28, 'sine', true);
+    }
+
+    function playNextMusicBeat() {
       clearTimeout(musicTimer);
       musicTimer = null;
       if (!musicEnabled || !unlocked) return;
-      const delayMs = 1750 + Math.random() * 1950;
-      musicTimer = setTimeout(() => {
-        musicTimer = null;
-        if (!musicEnabled || !ctx || document.hidden) {
-          if (musicEnabled) scheduleNextMusicNote();
-          return;
+
+      if (ctx && ctx.state === 'running' && !document.hidden) {
+        const phrase = MOTIFS[currentMotif];
+        const noteIdx = phrase[musicStep % phrase.length];
+        const freq = SCALE[noteIdx];
+        playKalimbaNote(freq, 0.46, 1.45);
+
+        // Warm bass accompaniment every 2 beats
+        if (musicStep % 2 === 0) {
+          const bassFreq = SCALE[musicStep % 4 === 0 ? 0 : 3] * 0.5;
+          playTone(bassFreq, 0.02, 1.9, 0.36, 'triangle', true);
         }
-        // Gentle stepwise pentatonic kalimba motif
-        const step = Math.floor(Math.random() * 5) - 2;
-        lastNoteIdx = clamp(lastNoteIdx + step, 0, MUSIC_NOTES.length - 1);
-        const freq = MUSIC_NOTES[lastNoteIdx];
-        playTone(freq, 0, 1.55, 0.032, 'sine', true);
-        // Occasional warm soft fifth / bass resonance
-        if (Math.random() < 0.35) {
-          const bass = MUSIC_NOTES[Math.max(0, lastNoteIdx - 3)] * 0.5;
-          playTone(bass, 0.04, 2.2, 0.022, 'triangle', true);
+        // Soft harmonic fifth on phrase accent
+        if (musicStep % 4 === 2) {
+          const harm = SCALE[Math.min(noteIdx + 2, SCALE.length - 1)];
+          playTone(harm, 0.03, 1.25, 0.24, 'sine', true);
         }
-        scheduleNextMusicNote();
-      }, delayMs);
+
+        musicStep++;
+        if (musicStep % phrase.length === 0) {
+          currentMotif = (currentMotif + 1 + Math.floor(Math.random() * 2)) % MOTIFS.length;
+        }
+      }
+
+      const beatMs = (musicStep % 8 === 0) ? 1250 : (720 + Math.random() * 280);
+      musicTimer = setTimeout(playNextMusicBeat, beatMs);
     }
 
     function updateRainAudio(level) {
       rainTarget = clamp(level, 0, 1);
-      if (!unlocked || !ctx) return;
-      const targetVol = enabled ? rainTarget * 0.042 : 0;
+      if (!unlocked || !ctx || !masterBus) return;
+      const targetVol = enabled ? rainTarget * 0.48 : 0;
       if (targetVol > 0.001 && !rainNode) {
         // Generate lightweight 2s soft pink-filtered rain noise buffer once
         const sampleRate = ctx.sampleRate;
@@ -1740,7 +1779,7 @@
           b0 = 0.997 * b0 + white * 0.029;
           b1 = 0.985 * b1 + white * 0.032;
           b2 = 0.950 * b2 + white * 0.048;
-          data[i] = (b0 + b1 + b2 + white * 0.05) * 0.45;
+          data[i] = (b0 + b1 + b2 + white * 0.08) * 0.65;
         }
         rainNode = ctx.createBufferSource();
         rainNode.buffer = buf;
@@ -1748,38 +1787,38 @@
 
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass';
-        lp.frequency.value = 780;
+        lp.frequency.value = 1500;
 
         rainGain = ctx.createGain();
         rainGain.gain.setValueAtTime(0.0001, ctx.currentTime);
 
         rainNode.connect(lp);
         lp.connect(rainGain);
-        rainGain.connect(ctx.destination);
+        rainGain.connect(masterBus);
         rainNode.start();
       }
       if (rainGain) {
         const now = ctx.currentTime;
         rainGain.gain.cancelScheduledValues(now);
         rainGain.gain.setValueAtTime(rainGain.gain.value, now);
-        rainGain.gain.linearRampToValueAtTime(targetVol, now + 0.8);
+        rainGain.gain.linearRampToValueAtTime(targetVol, now + 0.6);
       }
     }
 
     function playWoodClick(pitch = 1) {
-      if (!enabled || !init()) return;
+      if (!enabled || !init() || !masterBus) return;
       const t0 = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(210 * pitch, t0);
-      osc.frequency.exponentialRampToValueAtTime(95 * pitch, t0 + 0.065);
-      gain.gain.setValueAtTime(0.11, t0);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.075);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(240 * pitch, t0);
+      osc.frequency.exponentialRampToValueAtTime(105 * pitch, t0 + 0.07);
+      gain.gain.setValueAtTime(0.78, t0);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.085);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(masterBus);
       osc.start(t0);
-      osc.stop(t0 + 0.09);
+      osc.stop(t0 + 0.1);
     }
 
     function playPlace(matches, isPerfect) {
@@ -1788,12 +1827,12 @@
         const count = Math.min(matches, 5);
         for (let i = 0; i < count; i++) {
           const note = SCALE[Math.min(i + (isPerfect ? 2 : 0), SCALE.length - 1)];
-          playTone(note, 0.045 + i * 0.055, 0.55, 0.085, 'triangle');
+          playTone(note, 0.04 + i * 0.055, 0.6, 0.56, 'triangle');
         }
       }
       if (isPerfect) {
-        playTone(SCALE[7], 0.28, 0.9, 0.09, 'sine');
-        playTone(SCALE[9], 0.36, 1.1, 0.08, 'sine');
+        playTone(SCALE[7], 0.28, 0.95, 0.62, 'triangle');
+        playTone(SCALE[9], 0.36, 1.15, 0.58, 'sine');
       }
     }
 
@@ -1804,19 +1843,19 @@
     function playQuestComplete() {
       const notes = [SCALE[0], SCALE[2], SCALE[3], SCALE[5], SCALE[7]];
       notes.forEach((f, idx) => {
-        playTone(f, idx * 0.08, 0.9, 0.095, 'sine');
+        playTone(f, idx * 0.08, 0.95, 0.60, 'triangle');
       });
     }
 
     function playLanternPop() {
       const idx = 4 + Math.floor(Math.random() * 5);
-      playTone(SCALE[idx], 0, 0.7, 0.075, 'sine');
-      playTone(SCALE[Math.min(idx + 2, SCALE.length - 1)], 0.06, 0.85, 0.055, 'sine');
+      playTone(SCALE[idx], 0, 0.75, 0.58, 'triangle');
+      playTone(SCALE[Math.min(idx + 2, SCALE.length - 1)], 0.06, 0.9, 0.48, 'sine');
     }
 
     function playUndo() {
-      playTone(329.63, 0, 0.16, 0.06, 'sine');
-      playTone(261.63, 0.06, 0.22, 0.06, 'sine');
+      playTone(329.63, 0, 0.18, 0.46, 'triangle');
+      playTone(261.63, 0.06, 0.25, 0.46, 'triangle');
     }
 
     function setEnabled(v) {
@@ -1828,7 +1867,7 @@
       musicEnabled = v;
       if (musicEnabled) {
         init();
-        if (!musicTimer) scheduleNextMusicNote();
+        if (!musicTimer) playNextMusicBeat();
       } else {
         clearTimeout(musicTimer);
         musicTimer = null;
@@ -1836,7 +1875,7 @@
     }
 
     function unlock() {
-      if (!unlocked) init();
+      init();
     }
 
     return {
@@ -5768,6 +5807,16 @@
      BOOTSTRAP & ANIMATION LOOP
      ========================================================================= */
   window.addEventListener('resize', resizeCanvas);
+  // Auto-unlock audio & start kalimba music on ANY first interaction on the page
+  const unlockOnce = () => {
+    Sound.unlock();
+    window.removeEventListener('pointerdown', unlockOnce, true);
+    window.removeEventListener('keydown', unlockOnce, true);
+    window.removeEventListener('touchstart', unlockOnce, true);
+  };
+  window.addEventListener('pointerdown', unlockOnce, { capture: true, passive: true });
+  window.addEventListener('keydown', unlockOnce, { capture: true, passive: true });
+  window.addEventListener('touchstart', unlockOnce, { capture: true, passive: true });
   // Restore Mode Ringan preference if saved
   try {
     if (localStorage.getItem(LITE_KEY) === '1') {
