@@ -3,6 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#73aeb8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Lembah Santai">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
 <title>Lembah Santai — Game Bangun Pulau Heksagonal</title>
 <style>
   :root {
@@ -342,6 +348,12 @@
     color: var(--ink);
   }
 
+  .support-body {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
   .support-desc {
     font-size: 11.5px;
     line-height: 1.4;
@@ -434,11 +446,12 @@
     padding: 7px 12px;
     border-radius: 99px;
     cursor: pointer;
+    gap: 0;
   }
 
   .support-float.collapsed .support-body,
   .support-float.collapsed .support-toggle {
-    display: none;
+    display: none !important;
   }
 
   .job-breakdown {
@@ -1065,6 +1078,77 @@
     color: #c24135;
   }
 
+  .offline-box {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background: var(--chip-bg);
+    border: 1px solid var(--panel-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .offline-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .offline-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .offline-status-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: rgba(92, 138, 103, 0.16);
+    color: var(--sage);
+    border: 1px solid rgba(92, 138, 103, 0.35);
+  }
+
+  .offline-status-pill.is-offline {
+    background: rgba(212, 107, 66, 0.16);
+    color: var(--accent);
+    border-color: rgba(212, 107, 66, 0.38);
+  }
+
+  body[data-theme="malam"] .offline-status-pill {
+    color: #93cfa0;
+  }
+
+  body[data-theme="malam"] .offline-status-pill.is-offline {
+    color: #ffb08a;
+  }
+
+  .offline-indicator-mobile {
+    display: none;
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 12;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 99px;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  @media (max-width: 820px) {
+    .offline-indicator-mobile.show {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+  }
+
   .hint-bar {
     position: fixed;
     bottom: 116px;
@@ -1112,6 +1196,21 @@
       max-width: 226px;
       padding: 8px 10px;
       gap: 5px;
+    }
+
+    .support-float.collapsed {
+      width: auto;
+      max-width: none;
+      padding: 6px 12px;
+      border-radius: 99px;
+      gap: 0;
+    }
+
+    .support-toggle {
+      width: 28px;
+      height: 28px;
+      font-size: 14px;
+      flex-shrink: 0;
     }
 
     .support-desc {
@@ -1165,6 +1264,7 @@
 
 <div class="hud">
   <!-- Top Left: Brand + Stats + Quests -->
+  <button class="panel offline-indicator-mobile" id="mobileOfflineBadge" type="button" title="Mode Offline aktif — semua progres tersimpan lokal">📴 Offline</button>
   <div class="top-left">
     <div class="panel brand-card">
       <div class="brand-title">
@@ -1210,9 +1310,9 @@
     <div class="panel support-float" id="supportCard" role="region" aria-label="Dukung Game Ini">
       <div class="support-head">
         <span class="support-title">💛 Dukung Game Ini</span>
-        <button class="support-toggle" id="btnSupportToggle" title="Sembunyikan sementara">—</button>
+        <button class="support-toggle" id="btnSupportToggle" type="button" title="Sembunyikan sementara" aria-label="Perkecil kartu dukungan" aria-expanded="true">—</button>
       </div>
-      <div class="support-body" style="display:flex;flex-direction:column;gap:7px;">
+      <div class="support-body">
         <p class="support-desc">Suka bermain Lembah Santai? Support pengembang lewat:</p>
         <div class="support-methods">
           <span class="pay-tag gopay">GoPay</span>
@@ -1330,8 +1430,8 @@
       </div>
       <div class="guide-card">
         <div class="g-ico">✨</div>
-        <div class="g-title">Misi & Monumen</div>
-        <div class="g-desc">Selesaikan misi alam untuk membuka Kincir Angin, Taman Sakura, dan Mercusuar.</div>
+        <div class="g-title">Monumen & Mitologi</div>
+        <div class="g-desc">Buka 16 monumen seperti Mercusuar, Kastil & Kuil Naga, serta temui satwa & makhluk mitologi!</div>
       </div>
     </div>
 
@@ -1370,6 +1470,9 @@
     <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.7px;color:var(--ink-soft);">Profesi Warga Lembah</div>
     <div class="job-breakdown" id="journalJobs"></div>
 
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.7px;color:var(--ink-soft);">Makhluk Mitologi Lembah</div>
+    <div class="landmark-grid" id="mythicGrid" style="margin-bottom:14px;"></div>
+
     <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.7px;color:var(--ink-soft);">Koleksi Petak Istimewa</div>
     <div class="landmark-grid" id="landmarkGrid"></div>
 
@@ -1395,6 +1498,21 @@
       <button class="btn-pill" id="btnExportSave">💾 Unduh Simpanan (.json)</button>
       <button class="btn-pill" id="btnImportSave">📂 Muat Simpanan (.json)</button>
       <input type="file" id="importFileInput" accept=".json" style="display:none">
+    </div>
+
+    <div class="offline-box">
+      <div class="offline-head">
+        <span class="offline-title">📴 Mode Offline & Aplikasi Lokal</span>
+        <span class="offline-status-pill" id="offlineStatusPill">✅ Siap Offline</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-soft);line-height:1.45;" id="offlineStatusDesc">
+        Lembah Santai 100% mandiri tanpa aset eksternal. Progres duniamu disimpan otomatis di perangkat ini.
+      </div>
+      <div class="action-row" style="margin-top:2px;">
+        <button class="btn-pill" id="btnRefreshOfflineCache">📥 Perbarui Cache Offline</button>
+        <button class="btn-pill solid" id="btnInstallPWA" style="display:none;">📲 Pasang Aplikasi</button>
+        <button class="btn-pill" id="btnDownloadOfflineHtml">📦 Unduh Game (.html)</button>
+      </div>
     </div>
 
     <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--panel-border);">
@@ -1464,12 +1582,47 @@
   };
 
   const LANDMARKS = [
-    { id: 'windmill',   name: 'Kincir Angin',  icon: '🎡', unlockAt: 10, base: 'wheat',   desc: 'Berputar tenang di tengah ladang emas' },
-    { id: 'sakura',     name: 'Taman Sakura',  icon: '🌸', unlockAt: 22, base: 'forest',  desc: 'Kelopak merah muda menari di angin' },
-    { id: 'lighthouse', name: 'Mercusuar',     icon: '🗼', unlockAt: 36, base: 'grass',   desc: 'Cahaya hangat penjaga tepi lembah' },
-    { id: 'tower',      name: 'Menara Desa',   icon: '🏛️', unlockAt: 52, base: 'village', desc: 'Balai lonceng di jantung permukiman' },
-    { id: 'lotus',      name: 'Danau Teratai', icon: '🪷', unlockAt: 70, base: 'river',   desc: 'Kolam tenang berhias bunga teratai' },
-    { id: 'pavilion',   name: 'Gazebo Puncak', icon: '⛩️', unlockAt: 92, base: 'forest',  desc: 'Tempat berteduh memandang cakrawala' },
+    { id: 'windmill',      name: 'Kincir Angin',          icon: '🎡', unlockAt: 8,   base: 'wheat',   desc: 'Berputar tenang di tengah ladang emas' },
+    { id: 'sakura',        name: 'Taman Sakura',          icon: '🌸', unlockAt: 16,  base: 'forest',  desc: 'Kelopak merah muda menari di angin' },
+    { id: 'lighthouse',    name: 'Mercusuar',             icon: '🗼', unlockAt: 24,  base: 'grass',   desc: 'Cahaya hangat penjaga tepi lembah' },
+    { id: 'watermill',     name: 'Kincir Air',            icon: '🌊', unlockAt: 32,  base: 'river',   desc: 'Roda kayu berputar mengikuti arus sungai' },
+    { id: 'tower',         name: 'Menara Desa',           icon: '🏛️', unlockAt: 40,  base: 'village', desc: 'Balai lonceng di jantung permukiman' },
+    { id: 'observatory',   name: 'Observatorium Bintang', icon: '🔭', unlockAt: 48,  base: 'grass',   desc: 'Kubah tembaga tempat meneropong rasi bintang' },
+    { id: 'lotus',         name: 'Danau Teratai',         icon: '🪷', unlockAt: 56,  base: 'river',   desc: 'Kolam tenang berhias bunga teratai' },
+    { id: 'hot_spring',    name: 'Pemandian Air Panas',   icon: '♨️', unlockAt: 64,  base: 'forest',  desc: 'Kolam batu hangat mengepulkan uap lembut' },
+    { id: 'pavilion',      name: 'Gazebo Puncak',         icon: '⛩️', unlockAt: 72,  base: 'forest',  desc: 'Tempat berteduh memandang cakrawala' },
+    { id: 'castle',        name: 'Kastil Lembah',         icon: '🏰', unlockAt: 82,  base: 'village', desc: 'Benteng negeri dongeng dengan menara kembar' },
+    { id: 'treehouse',     name: 'Pohon Purba',           icon: '🌳', unlockAt: 92,  base: 'forest',  desc: 'Pohon raksasa bercahaya berhias lampion hutan' },
+    { id: 'harbor',        name: 'Pelabuhan Kayu',        icon: '⚓', unlockAt: 104, base: 'river',   desc: 'Dermaga nyaman tempat perahu layar bersandar' },
+    { id: 'wizard_tower',  name: 'Menara Penyihir',       icon: '🔮', unlockAt: 116, base: 'grass',   desc: 'Menara biru tua dengan kristal melayang' },
+    { id: 'temple',        name: 'Candi Lembah',          icon: '🛕', unlockAt: 130, base: 'forest',  desc: 'Candi batu bertingkat penuh ketenangan' },
+    { id: 'crystal_cave',  name: 'Gua Kristal',           icon: '💎', unlockAt: 145, base: 'grass',   desc: 'Gugusan kristal ungu berkilau lembut' },
+    { id: 'dragon_shrine', name: 'Kuil Naga Langit',      icon: '🐉', unlockAt: 160, base: 'forest',  desc: 'Gerbang suci tempat naga langit singgah' },
+  ];
+
+  const ANIMAL_SPECIES = {
+    duck:      { name: 'bebek',     baby: 'anak bebek',     icon: '🦆', mode: 'water', speed: 0.14 },
+    swan:      { name: 'angsa',     baby: 'anak angsa',     icon: '🦢', mode: 'water', speed: 0.10 },
+    koi:       { name: 'ikan koi',  baby: 'anak ikan koi',  icon: '🐟', mode: 'water', speed: 0.18 },
+    sheep:     { name: 'domba',     baby: 'anak domba',     icon: '🐑', mode: 'land',  speed: 6.5,  canEscape: true },
+    cow:       { name: 'sapi',      baby: 'anak sapi',      icon: '🐄', mode: 'land',  speed: 4.8 },
+    horse:     { name: 'kuda poni', baby: 'anak kuda',      icon: '🐎', mode: 'land',  speed: 11.5, canEscape: true },
+    rabbit:    { name: 'kelinci',   baby: 'anak kelinci',   icon: '🐇', mode: 'land',  speed: 14.0 },
+    deer:      { name: 'rusa',      baby: 'anak rusa',      icon: '🦌', mode: 'land',  speed: 9.2 },
+    fox:       { name: 'rubah',     baby: 'anak rubah',     icon: '🦊', mode: 'land',  speed: 13.0 },
+    chicken:   { name: 'ayam',      baby: 'anak ayam',      icon: '🐔', mode: 'land',  speed: 7.5 },
+    cat:       { name: 'kucing',    baby: 'anak kucing',    icon: '🐱', mode: 'land',  speed: 8.5 },
+    butterfly: { name: 'kupu-kupu', baby: 'kupu-kupu kecil',icon: '🦋', mode: 'flutter', speed: 12.0 },
+  };
+
+  const MYTHIC_SPECIES = [
+    { id: 'dragon',    name: 'Naga Langit',          icon: '🐉', unlockAt: 1,  layer: 'sky',  desc: 'Naga zamrud-emas penjaga langit lembah', blessColor: '#ffd166' },
+    { id: 'unicorn',   name: 'Unicorn Lembah',       icon: '🦄', unlockAt: 5,  layer: 'land', desc: 'Kuda putih bertanduk cahaya di padang rumput', blessColor: '#f7c6ff' },
+    { id: 'leviathan', name: 'Naga Laut',            icon: '🌊', unlockAt: 9,  layer: 'sea',  desc: 'Naga air berkilau mengelilingi perairan pulau', blessColor: '#7be3f6' },
+    { id: 'phoenix',   name: 'Burung Phoenix',       icon: '🔥', unlockAt: 14, layer: 'sky',  desc: 'Burung api abadi pembawa bara keberuntungan', blessColor: '#ff9b54' },
+    { id: 'kitsune',   name: 'Kitsune Ekor Sembilan',icon: '🦊', unlockAt: 20, layer: 'land', desc: 'Rubah roh putih penari lentera di hutan', blessColor: '#9bf6ff' },
+    { id: 'garuda',    name: 'Garuda Emas',          icon: '🦅', unlockAt: 28, layer: 'sky',  desc: 'Burung emas agung pengawal cakrawala lembah', blessColor: '#ffe066' },
+    { id: 'pegasus',   name: 'Pegasus Awan',         icon: '🪽', unlockAt: 38, layer: 'sky',  desc: 'Kuda bersayap putih menari di antara awan', blessColor: '#e0f2fe' },
   ];
 
   const VILLAGER_JOBS = {
@@ -1882,6 +2035,7 @@
     mode: 'zen',          // 'zen' | 'classic'
     theme: getThemeByDeviceTime(), // 'pagi' | 'siang' | 'senja' | 'malam' (auto)
     liteMode: false,      // low-spec laptop performance mode
+    swReady: false,       // service worker offline cache status
     tiles: new Map(),     // key -> Tile
     frontier: new Map(),  // key -> { q, r } valid placement slots
     queue: [],            // upcoming Tile blueprints (index 0 is current)
@@ -1909,6 +2063,7 @@
       targetX: 0,
       targetY: 0,
       targetZoom: 1.0,
+      zoomAnchor: null, // { sx, sy, wx, wy } keeps world point pinned under cursor while zooming
     },
     hoverHex: null,       // { q, r }
     hoverPlacedKey: null, // key of hovered placed tile for villager inspection
@@ -1917,6 +2072,7 @@
     previewRotAnim: 0,    // smooth visual rotation offset in radians
     villagers: [],        // living residents with life cycles (birth, marriage, kids, divorce, aging)
     animals: [],          // living animals (breed, escape from pen, age, pass away)
+    mythics: [],          // mythological creatures (dragon, phoenix, unicorn, kitsune, leviathan, garuda, pegasus)
     riverBoats: [],       // wooden sampans gliding on connected rivers
     lanterns: [],         // floating festival lanterns
     lastFestivalScore: 0,
@@ -1928,6 +2084,7 @@
       animalBirths: 0,
       animalDeaths: 0,
       animalEscapes: 0,
+      mythicBlessings: 0,
       gatherings: 0,
       log: [],            // recent village chronicle entries (newest first, max 8)
       ageTimer: 0,
@@ -1964,8 +2121,9 @@
       if (lm) {
         const edges = new Array(6).fill(lm.base);
         if (lm.base === 'river') {
-          // Lotus pond has 2 calm river edges & 4 lush grass edges
-          for (let i = 0; i < 6; i++) edges[i] = (i === 0 || i === 3) ? 'river' : 'grass';
+          // River landmarks (lotus, watermill, harbor) have 2 calm river edges & 4 matching bank edges
+          const bank = lm.id === 'harbor' ? 'village' : 'grass';
+          for (let i = 0; i < 6; i++) edges[i] = (i === 0 || i === 3) ? 'river' : bank;
         }
         return {
           id: state.nextId++,
@@ -2182,16 +2340,20 @@
   }
 
   function checkLandmarkUnlocks() {
+    let insertedImmediate = false;
     for (const lm of LANDMARKS) {
       if (state.stats.placed >= lm.unlockAt && !state.unlockedLandmarks.includes(lm.id)) {
         state.unlockedLandmarks.push(lm.id);
         state.pendingLandmarks.push(lm.id);
-        // Put landmark right at index 1 in queue so player sees it coming up immediately!
-        const lmTile = createTileBlueprint();
-        if (state.queue.length >= 1) {
-          state.queue.splice(1, 0, lmTile);
-        } else {
-          state.queue.push(lmTile);
+        // Put the first newly unlocked landmark right at index 1 in queue so player sees it immediately!
+        if (!insertedImmediate) {
+          const lmTile = createTileBlueprint();
+          if (state.queue.length >= 1) {
+            state.queue.splice(1, 0, lmTile);
+          } else {
+            state.queue.push(lmTile);
+          }
+          insertedImmediate = true;
         }
         showToast(`${lm.icon} Petak Istimewa terbuka: ${lm.name}!`);
         Sound.playQuestComplete();
@@ -2396,6 +2558,7 @@
     ensureQueue(4);
 
     // Reset camera nicely centered
+    state.camera.zoomAnchor = null;
     state.camera.x = 0;
     state.camera.y = 0;
     state.camera.targetX = 0;
@@ -2405,12 +2568,13 @@
 
     state.villagers = [];
     state.animals = [];
+    state.mythics = [];
     state.riverBoats = [];
     state.lanterns = [];
     state.lastFestivalScore = 0;
     state.life = {
       births: 0, marriages: 0, divorces: 0, deaths: 0,
-      animalBirths: 0, animalDeaths: 0, animalEscapes: 0, gatherings: 0,
+      animalBirths: 0, animalDeaths: 0, animalEscapes: 0, mythicBlessings: 0, gatherings: 0,
       log: [], ageTimer: 0, socialTimer: 6, animalTimer: 8,
     };
     clearTileSpriteCache();
@@ -2447,6 +2611,7 @@
         animalBirths: state.life.animalBirths,
         animalDeaths: state.life.animalDeaths,
         animalEscapes: state.life.animalEscapes,
+        mythicBlessings: state.life.mythicBlessings || 0,
         gatherings: state.life.gatherings,
         log: state.life.log.slice(0, 8),
       },
@@ -2472,12 +2637,13 @@
     }, data.stats || {});
     state.life = Object.assign({
       births: 0, marriages: 0, divorces: 0, deaths: 0,
-      animalBirths: 0, animalDeaths: 0, animalEscapes: 0, gatherings: 0,
+      animalBirths: 0, animalDeaths: 0, animalEscapes: 0, mythicBlessings: 0, gatherings: 0,
       log: [], ageTimer: 0, socialTimer: 6, animalTimer: 8,
     }, data.life || {});
     if (!Array.isArray(state.life.log)) state.life.log = [];
     clearTileSpriteCache();
     if (data.camera) {
+      state.camera.zoomAnchor = null;
       state.camera.x = state.camera.targetX = Number(data.camera.x) || 0;
       state.camera.y = state.camera.targetY = Number(data.camera.y) || 0;
       state.camera.zoom = state.camera.targetZoom = clamp(Number(data.camera.zoom) || 1, MIN_ZOOM, MAX_ZOOM);
@@ -2486,6 +2652,7 @@
     rebuildFrontier();
     state.villagers = [];
     state.animals = [];
+    state.mythics = [];
     state.riverBoats = [];
     state.lanterns = [];
     state.lastFestivalScore = Math.floor(state.score / 500);
@@ -2697,11 +2864,11 @@
       if (nt.landmark && nt.landmark !== 'tower') {
         let lmJob = null;
         let offsetR = 14;
-        if (nt.landmark === 'windmill') { lmJob = 'miller'; offsetR = 14; }
-        else if (nt.landmark === 'sakura') { lmJob = 'gardener'; offsetR = 15; }
-        else if (nt.landmark === 'lotus') { lmJob = 'gardener'; offsetR = 19; }
-        else if (nt.landmark === 'lighthouse') { lmJob = 'keeper'; offsetR = 14; }
-        else if (nt.landmark === 'pavilion') { lmJob = 'keeper'; offsetR = 15; }
+        if (nt.landmark === 'windmill' || nt.landmark === 'watermill') { lmJob = 'miller'; offsetR = 15; }
+        else if (nt.landmark === 'sakura' || nt.landmark === 'treehouse') { lmJob = 'gardener'; offsetR = 16; }
+        else if (nt.landmark === 'lotus' || nt.landmark === 'hot_spring' || nt.landmark === 'crystal_cave') { lmJob = 'gardener'; offsetR = 18; }
+        else if (nt.landmark === 'lighthouse' || nt.landmark === 'observatory' || nt.landmark === 'wizard_tower' || nt.landmark === 'harbor') { lmJob = 'keeper'; offsetR = 15; }
+        else if (nt.landmark === 'pavilion' || nt.landmark === 'castle' || nt.landmark === 'temple' || nt.landmark === 'dragon_shrine') { lmJob = 'keeper'; offsetR = 16; }
 
         if (lmJob) {
           const ang = Math.atan2(homeY - nc.y, homeX - nc.x);
@@ -2851,10 +3018,10 @@
         }
       }
 
-      if (tile.landmark === 'tower') {
+      if (tile.landmark === 'tower' || tile.landmark === 'castle') {
         const c = hexToPixel(tile.q, tile.r);
         homes.push({
-          id: `${tileKey}:tower`,
+          id: `${tileKey}:${tile.landmark}`,
           wedge: -1,
           homeX: c.x,
           homeY: c.y + 11.5,
@@ -2986,6 +3153,7 @@
       closeVillagerCard();
     }
     syncAmbientAnimals();
+    syncMythics();
     syncRiverBoats();
     updateLifeBadge();
   }
@@ -3203,8 +3371,54 @@
     for (const a of state.animals) existing.set(a.id, a);
 
     const next = [];
-    const MAX_ANIMALS = 68;
+    const MAX_ANIMALS = state.liteMode ? 58 : 115;
     const tiles = Array.from(state.tiles.values()).sort((a, b) => a.q - b.q || a.r - b.r);
+
+    const pushLandAnimal = (id, kind, tileKey, anc, rand, variant = 0) => {
+      if (next.length >= MAX_ANIMALS) return;
+      const prev = existing.get(id);
+      if (prev) {
+        next.push(prev);
+        return;
+      }
+      next.push({
+        id, kind, tileKey,
+        homeX: anc.x, homeY: anc.y,
+        x: anc.x + (rand() - 0.5) * 6, y: anc.y + (rand() - 0.5) * 6,
+        tx: anc.x, ty: anc.y,
+        facing: rand() < 0.5 ? 1 : -1,
+        phase: rand() * 6, timer: 1.2 + rand() * 3.0, moving: false,
+        variant,
+        age: 3 + Math.floor(rand() * 10), isBaby: false, isBorn: false,
+        escaped: false, herdedBy: null, emote: null,
+      });
+    };
+
+    const pushWaterAnimal = (id, kind, tileKey, c, riverEdges, rand, variant = 0) => {
+      if (next.length >= MAX_ANIMALS) return;
+      const prev = existing.get(id);
+      if (prev) {
+        next.push(prev);
+        return;
+      }
+      const p0 = edgeMidpoint(c.x, c.y, HEX_R * 0.86, riverEdges[0]);
+      const p2 = riverEdges.length >= 2
+        ? edgeMidpoint(c.x, c.y, HEX_R * 0.86, riverEdges[1])
+        : { x: c.x, y: c.y };
+      const t0 = 0.15 + rand() * 0.7;
+      const pt = quadBezier(p0, c, p2, t0);
+      const sp = ANIMAL_SPECIES[kind]?.speed || 0.14;
+      next.push({
+        id, kind, tileKey,
+        p0, p1: c, p2,
+        t: t0, dir: rand() < 0.5 ? 1 : -1,
+        x: pt.x, y: pt.y,
+        facing: 1, phase: rand() * 6, speed: sp + rand() * 0.06,
+        variant,
+        age: 3 + Math.floor(rand() * 10), isBaby: false, isBorn: false,
+        escaped: false, emote: null,
+      });
+    };
 
     for (const tile of tiles) {
       if (next.length >= MAX_ANIMALS) break;
@@ -3212,79 +3426,70 @@
       const c = hexToPixel(tile.q, tile.r);
       const rand = mulberry32(((tile.seed || 777) ^ 0x51a9c3) >>> 0);
 
-      // 1. Duck gliding on river tiles
       const riverEdges = [];
-      for (let e = 0; e < 6; e++) if (tile.edges[e] === 'river') riverEdges.push(e);
-      if (riverEdges.length >= 1 && rand() < 0.55) {
-        const id = `${tileKey}:duck`;
-        const prev = existing.get(id);
-        if (prev) {
-          next.push(prev);
-        } else {
-          const p0 = edgeMidpoint(c.x, c.y, HEX_R * 0.86, riverEdges[0]);
-          const p2 = riverEdges.length >= 2
-            ? edgeMidpoint(c.x, c.y, HEX_R * 0.86, riverEdges[1])
-            : { x: c.x, y: c.y };
-          const t0 = rand();
-          const pt = quadBezier(p0, c, p2, t0);
-          next.push({
-            id, kind: 'duck', tileKey,
-            p0, p1: c, p2,
-            t: t0, dir: rand() < 0.5 ? 1 : -1,
-            x: pt.x, y: pt.y,
-            facing: 1, phase: rand() * 6, speed: 0.14 + rand() * 0.08,
-            age: 3 + Math.floor(rand() * 10), isBaby: false, isBorn: false,
-            escaped: false, emote: null,
-          });
-        }
-      }
-
-      // 2. Sheep grazing on grass meadow
       const grassEdges = [];
-      for (let e = 0; e < 6; e++) if (tile.edges[e] === 'grass') grassEdges.push(e);
-      if (grassEdges.length >= 2 && rand() < 0.55 && next.length < MAX_ANIMALS) {
-        const id = `${tileKey}:sheep`;
-        const prev = existing.get(id);
-        if (prev) {
-          next.push(prev);
-        } else {
-          const e = grassEdges[Math.floor(rand() * grassEdges.length)];
-          const anc = getWedgeAnchor(tile, e, 0.52);
-          next.push({
-            id, kind: 'sheep', tileKey,
-            homeX: anc.x, homeY: anc.y,
-            x: anc.x + (rand() - 0.5) * 6, y: anc.y + (rand() - 0.5) * 6,
-            tx: anc.x, ty: anc.y,
-            facing: rand() < 0.5 ? 1 : -1,
-            phase: rand() * 6, timer: 1.5 + rand() * 3, moving: false,
-            age: 3 + Math.floor(rand() * 10), isBaby: false, isBorn: false,
-            escaped: false, herdedBy: null, emote: null,
-          });
+      const forestEdges = [];
+      const wheatEdges = [];
+      const villageEdges = [];
+      for (let e = 0; e < 6; e++) {
+        const b = tile.edges[e];
+        if (b === 'river') riverEdges.push(e);
+        else if (b === 'grass') grassEdges.push(e);
+        else if (b === 'forest') forestEdges.push(e);
+        else if (b === 'wheat') wheatEdges.push(e);
+        else if (b === 'village') villageEdges.push(e);
+      }
+
+      // 1. River wildlife: Duck, Swan, Koi Fish
+      if (riverEdges.length >= 1 && rand() < 0.68) {
+        const rPick = rand();
+        const waterKind = tile.landmark === 'lotus'
+          ? (rPick < 0.55 ? 'swan' : 'koi')
+          : (rPick < 0.44 ? 'duck' : (rPick < 0.74 ? 'koi' : 'swan'));
+        pushWaterAnimal(`${tileKey}:${waterKind}`, waterKind, tileKey, c, riverEdges, rand, Math.floor(rand() * 3));
+        if (riverEdges.length >= 2 && rand() < 0.35) {
+          const secondKind = waterKind === 'koi' ? 'duck' : 'koi';
+          pushWaterAnimal(`${tileKey}:${secondKind}2`, secondKind, tileKey, c, riverEdges, rand, Math.floor(rand() * 3));
         }
       }
 
-      // 3. Cute forest rabbit hopping in pine woods
-      const forestEdges = [];
-      for (let e = 0; e < 6; e++) if (tile.edges[e] === 'forest') forestEdges.push(e);
-      if (forestEdges.length >= 2 && rand() < 0.48 && next.length < MAX_ANIMALS) {
-        const id = `${tileKey}:rabbit`;
-        const prev = existing.get(id);
-        if (prev) {
-          next.push(prev);
-        } else {
-          const e = forestEdges[Math.floor(rand() * forestEdges.length)];
-          const anc = getWedgeAnchor(tile, e, 0.52);
-          next.push({
-            id, kind: 'rabbit', tileKey,
-            homeX: anc.x, homeY: anc.y,
-            x: anc.x, y: anc.y,
-            tx: anc.x, ty: anc.y,
-            facing: rand() < 0.5 ? 1 : -1,
-            phase: rand() * 6, timer: 1.2 + rand() * 2.5, moving: false,
-            age: 3 + Math.floor(rand() * 9), isBaby: false, isBorn: false,
-            escaped: false, emote: null,
-          });
-        }
+      // 2. Meadow wildlife: Sheep, Cow, Horse, Butterfly
+      if (grassEdges.length >= 1 && rand() < 0.68 && next.length < MAX_ANIMALS) {
+        const e = grassEdges[Math.floor(rand() * grassEdges.length)];
+        const anc = getWedgeAnchor(tile, e, 0.52);
+        const gPick = rand();
+        const grassKind = gPick < 0.38 ? 'sheep' : (gPick < 0.64 ? 'cow' : (gPick < 0.84 ? 'horse' : 'butterfly'));
+        pushLandAnimal(`${tileKey}:${grassKind}`, grassKind, tileKey, anc, rand, Math.floor(rand() * 4));
+      }
+
+      // 3. Forest wildlife: Rabbit, Deer, Fox
+      if (forestEdges.length >= 1 && rand() < 0.62 && next.length < MAX_ANIMALS) {
+        const e = forestEdges[Math.floor(rand() * forestEdges.length)];
+        const anc = getWedgeAnchor(tile, e, 0.52);
+        const fPick = rand();
+        const forestKind = fPick < 0.40 ? 'rabbit' : (fPick < 0.72 ? 'deer' : 'fox');
+        pushLandAnimal(`${tileKey}:${forestKind}`, forestKind, tileKey, anc, rand, Math.floor(rand() * 3));
+      }
+
+      // 4. Wheat field wildlife: Chicken, Butterfly
+      if (wheatEdges.length >= 1 && rand() < 0.48 && next.length < MAX_ANIMALS) {
+        const e = wheatEdges[Math.floor(rand() * wheatEdges.length)];
+        const anc = getWedgeAnchor(tile, e, 0.54);
+        const wKind = rand() < 0.66 ? 'chicken' : 'butterfly';
+        pushLandAnimal(`${tileKey}:w_${wKind}`, wKind, tileKey, anc, rand, Math.floor(rand() * 4));
+      }
+
+      // 5. Village wildlife: Cozy Cat or Chicken
+      if (villageEdges.length >= 1 && rand() < 0.48 && next.length < MAX_ANIMALS) {
+        const e = villageEdges[Math.floor(rand() * villageEdges.length)];
+        const anc = getWedgeAnchor(tile, e, 0.52);
+        const vKind = rand() < 0.68 ? 'cat' : 'chicken';
+        pushLandAnimal(`${tileKey}:v_${vKind}`, vKind, tileKey, anc, rand, Math.floor(rand() * 3));
+      }
+
+      // 6. Special landmark bonus butterflies (Sakura, Treehouse, Crystal Cave)
+      if ((tile.landmark === 'sakura' || tile.landmark === 'treehouse' || tile.landmark === 'crystal_cave') && next.length < MAX_ANIMALS) {
+        pushLandAnimal(`${tileKey}:lm_bf`, 'butterfly', tileKey, { x: c.x + 8, y: c.y - 6 }, rand, Math.floor(rand() * 4));
       }
     }
 
@@ -3303,28 +3508,35 @@
         a.emote.life -= dt;
         if (a.emote.life <= 0) a.emote = null;
       }
-      if (a.kind === 'duck') {
+      const spec = ANIMAL_SPECIES[a.kind] || ANIMAL_SPECIES.sheep;
+      if (spec.mode === 'water') {
         a.t += a.dir * a.speed * dt;
         if (a.t >= 0.92) { a.t = 0.92; a.dir = -1; }
         else if (a.t <= 0.08) { a.t = 0.08; a.dir = 1; }
         const pt = quadBezier(a.p0, a.p1, a.p2, a.t);
-        if (Math.abs(pt.x - a.x) > 0.05) a.facing = pt.x >= a.x ? 1 : -1;
+        if (Math.abs(pt.x - a.x) > 0.04) a.facing = pt.x >= a.x ? 1 : -1;
         a.x = pt.x;
         a.y = pt.y;
-        a.phase += dt * 4;
+        a.phase += dt * (a.kind === 'koi' ? 6.5 : 3.8);
+      } else if (spec.mode === 'flutter') {
+        a.phase += dt * 3.1;
+        const nx = a.homeX + Math.sin(a.phase * 0.72) * 11 + Math.cos(a.phase * 1.45) * 4;
+        const ny = a.homeY + Math.cos(a.phase * 0.95) * 8 - 3;
+        if (Math.abs(nx - a.x) > 0.03) a.facing = nx >= a.x ? 1 : -1;
+        a.x = nx;
+        a.y = ny;
       } else {
         a.timer -= dt;
         if (a.moving || a.escaped) {
           const dx = a.tx - a.x;
           const dy = a.ty - a.y;
           const dist = Math.hypot(dx, dy);
-          const spd = a.escaped ? 14.5 : (a.kind === 'rabbit' ? 14 : 6.5);
-          a.phase += dt * (a.escaped ? 14 : (a.kind === 'rabbit' ? 13 : 6));
+          const spd = a.escaped ? Math.max(14.5, spec.speed * 1.5) : spec.speed;
+          a.phase += dt * (a.escaped ? 14 : (a.kind === 'rabbit' || a.kind === 'fox' ? 13 : 7.5));
           if (Math.abs(dx) > 0.2) a.facing = dx >= 0 ? 1 : -1;
           if (dist <= spd * dt + 0.9) {
             a.x = a.tx; a.y = a.ty;
             if (a.escaped) {
-              // Runaway sheep picks another playful wandering spot on the island!
               const tilesArr = Array.from(state.tiles.values());
               const pick = tilesArr[Math.floor(Math.random() * tilesArr.length)];
               if (pick) {
@@ -3340,7 +3552,9 @@
               }
             } else {
               a.moving = false;
-              a.timer = a.kind === 'rabbit' ? (1.8 + Math.random() * 2.6) : (2.6 + Math.random() * 3.8);
+              a.timer = (a.kind === 'rabbit' || a.kind === 'fox' || a.kind === 'chicken')
+                ? (1.4 + Math.random() * 2.4)
+                : (2.4 + Math.random() * 3.8);
             }
           } else {
             a.x += (dx / dist) * spd * dt;
@@ -3350,7 +3564,9 @@
           a.phase += dt * 2.4;
           if (a.timer <= 0) {
             const ang = Math.random() * Math.PI * 2;
-            const rad = a.kind === 'rabbit' ? (5 + Math.random() * 8) : (4 + Math.random() * 7);
+            const rad = (a.kind === 'horse' || a.kind === 'deer' || a.kind === 'fox')
+              ? (6 + Math.random() * 10)
+              : (4 + Math.random() * 7);
             a.tx = a.homeX + Math.cos(ang) * rad;
             a.ty = a.homeY + Math.sin(ang) * rad;
             a.moving = true;
@@ -3368,6 +3584,7 @@
     for (const a of state.animals) {
       if (Math.abs(a.x - state.camera.x) > halfW || Math.abs(a.y - state.camera.y) > halfH) continue;
       const sc = a.isBaby ? 0.68 : 1.0;
+      const f = a.facing || 1;
       ctx.save();
       ctx.translate(a.x, a.y);
       if (sc !== 1) ctx.scale(sc, sc);
@@ -3377,22 +3594,62 @@
         ctx.strokeStyle = 'rgba(235, 252, 255, 0.52)';
         ctx.lineWidth = 0.8;
         ctx.beginPath();
-        ctx.moveTo(-a.facing * 2.5, 0.5);
-        ctx.lineTo(-a.facing * 6, -1.4);
-        ctx.moveTo(-a.facing * 2.5, 0.5);
-        ctx.lineTo(-a.facing * 6, 2.4);
+        ctx.moveTo(-f * 2.5, 0.5); ctx.lineTo(-f * 6, -1.4);
+        ctx.moveTo(-f * 2.5, 0.5); ctx.lineTo(-f * 6, 2.4);
         ctx.stroke();
         ctx.fillStyle = a.isBaby ? '#ffe787' : '#fff9e6';
-        ctx.beginPath();
-        ctx.ellipse(0, bob, 2.7, 1.7, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, bob, 2.7, 1.7, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = a.isBaby ? '#ffe066' : '#fff5cc';
-        ctx.beginPath();
-        ctx.arc(a.facing * 2.0, -1.5 + bob, 1.35, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(f * 2.0, -1.5 + bob, 1.35, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#e88b35';
+        ctx.beginPath(); ctx.ellipse(f * 3.3, -1.3 + bob, 0.9, 0.5, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (a.kind === 'swan') {
+        const bob = Math.sin(a.phase) * 0.35;
+        ctx.strokeStyle = 'rgba(240, 253, 255, 0.55)';
+        ctx.lineWidth = 0.9;
         ctx.beginPath();
-        ctx.ellipse(a.facing * 3.3, -1.3 + bob, 0.9, 0.5, 0, 0, Math.PI * 2);
+        ctx.moveTo(-f * 3.5, 0.8); ctx.lineTo(-f * 8.2, -1.6);
+        ctx.moveTo(-f * 3.5, 0.8); ctx.lineTo(-f * 8.2, 2.8);
+        ctx.stroke();
+        // Graceful white body & folded wing
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.ellipse(0, bob, 3.8, 2.1, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#eef4f7';
+        ctx.beginPath(); ctx.ellipse(-f * 0.6, -0.5 + bob, 2.6, 1.2, -f * 0.18, 0, Math.PI * 2); ctx.fill();
+        // S-curved neck
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.45;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(f * 2.4, -0.3 + bob);
+        ctx.quadraticCurveTo(f * 4.2, -2.8 + bob, f * 2.7, -4.6 + bob);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(f * 2.9, -4.7 + bob, 1.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#eb8a34';
+        ctx.beginPath(); ctx.ellipse(f * 4.2, -4.5 + bob, 0.9, 0.45, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (a.kind === 'koi') {
+        const wag = Math.sin(a.phase) * 1.1;
+        // Subtle water ripple ring
+        ctx.strokeStyle = 'rgba(220, 250, 255, 0.36)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 4.6 + Math.sin(a.phase * 0.5) * 0.8, 2.4, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Shimmering koi body
+        const koiCol = a.variant === 1 ? '#fff7eb' : (a.variant === 2 ? '#f5b841' : '#f26b3a');
+        ctx.fillStyle = koiCol;
+        ctx.beginPath(); ctx.ellipse(0, 0, 2.9, 1.25, 0, 0, Math.PI * 2); ctx.fill();
+        // White/red koi patch
+        ctx.fillStyle = a.variant === 1 ? '#e85838' : '#fff8ec';
+        ctx.beginPath(); ctx.arc(f * 0.4, -0.1, 0.9, 0, Math.PI * 2); ctx.fill();
+        // Swishing tail fin
+        ctx.fillStyle = koiCol;
+        ctx.beginPath();
+        ctx.moveTo(-f * 2.4, 0);
+        ctx.lineTo(-f * 4.6, -1.2 + wag * 0.5);
+        ctx.lineTo(-f * 4.6, 1.2 + wag * 0.5);
+        ctx.closePath();
         ctx.fill();
       } else if (a.kind === 'sheep') {
         const hop = (a.moving || a.escaped) ? Math.abs(Math.sin(a.phase)) * (a.escaped ? 1.8 : 0.8) : 0;
@@ -3413,26 +3670,178 @@
         ctx.stroke();
         ctx.fillStyle = '#423832';
         ctx.beginPath();
-        ctx.ellipse(a.facing * 3.0, -1.9 - hop + graze, 1.4, 1.15, 0, 0, Math.PI * 2);
+        ctx.ellipse(f * 3.0, -1.9 - hop + graze, 1.4, 1.15, 0, 0, Math.PI * 2);
         ctx.fill();
+      } else if (a.kind === 'cow') {
+        const step = a.moving ? Math.abs(Math.sin(a.phase)) * 0.65 : 0;
+        const graze = !a.moving ? Math.max(0, Math.sin(a.phase * 0.6)) * 1.1 : 0;
+        ctx.fillStyle = 'rgba(20, 32, 20, 0.22)';
+        ctx.beginPath(); ctx.ellipse(0, 1.8, 4.6, 1.7, 0, 0, Math.PI * 2); ctx.fill();
+        // Legs
+        ctx.fillStyle = '#453b34';
+        ctx.fillRect(-3.0, -0.4, 1.0, 2.3);
+        ctx.fillRect(-1.1, -0.4, 1.0, 2.3);
+        ctx.fillRect(1.4, -0.4, 1.0, 2.3);
+        ctx.fillRect(2.7, -0.4, 1.0, 2.3);
+        // Body
+        ctx.fillStyle = a.variant === 1 ? '#c7976b' : '#f9f5eb';
+        ctx.beginPath(); ctx.ellipse(0, -2.2 - step, 4.3, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+        // Spots
+        ctx.fillStyle = a.variant === 1 ? '#6e4930' : '#3d3734';
+        ctx.beginPath(); ctx.ellipse(-1.4, -2.6 - step, 1.5, 1.1, 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(1.2, -1.7 - step, 1.2, 0.9, -0.2, 0, Math.PI * 2); ctx.fill();
+        // Head + horns + pink muzzle
+        ctx.fillStyle = a.variant === 1 ? '#b8865a' : '#f5efe2';
+        ctx.beginPath(); ctx.ellipse(f * 4.2, -2.8 - step + graze, 1.8, 1.45, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e8b3a8';
+        ctx.beginPath(); ctx.ellipse(f * 5.2, -2.3 - step + graze, 0.9, 0.75, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#dfd0b0'; ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(f * 3.7, -4.0 - step + graze); ctx.lineTo(f * 3.4, -5.0 - step + graze);
+        ctx.moveTo(f * 4.6, -4.0 - step + graze); ctx.lineTo(f * 4.9, -5.0 - step + graze);
+        ctx.stroke();
+      } else if (a.kind === 'horse') {
+        const trot = (a.moving || a.escaped) ? Math.abs(Math.sin(a.phase)) * 1.4 : 0;
+        const coat = a.variant === 1 ? '#dfd0b4' : (a.variant === 2 ? '#6e4730' : '#a8643c');
+        const mane = a.variant === 1 ? '#997d5c' : '#3a2417';
+        ctx.fillStyle = 'rgba(20, 32, 20, 0.22)';
+        ctx.beginPath(); ctx.ellipse(0, 1.8, 4.4, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+        // Tail
+        ctx.strokeStyle = mane; ctx.lineWidth = 1.25; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-f * 3.8, -2.5 - trot);
+        ctx.quadraticCurveTo(-f * 5.6, -1.5 - trot, -f * 5.2, 0.4 - trot * 0.5);
+        ctx.stroke();
+        // Legs
+        const legSwing = (a.moving || a.escaped) ? Math.sin(a.phase) * 1.2 : 0;
+        ctx.strokeStyle = coat; ctx.lineWidth = 1.05;
+        ctx.beginPath();
+        ctx.moveTo(-2.3, -1.0 - trot); ctx.lineTo(-2.3 - legSwing, 1.7);
+        ctx.moveTo(-0.8, -1.0 - trot); ctx.lineTo(-0.8 + legSwing, 1.7);
+        ctx.moveTo(1.5, -1.0 - trot); ctx.lineTo(1.5 - legSwing, 1.7);
+        ctx.moveTo(2.7, -1.0 - trot); ctx.lineTo(2.7 + legSwing, 1.7);
+        ctx.stroke();
+        // Body
+        ctx.fillStyle = coat;
+        ctx.beginPath(); ctx.ellipse(0, -2.4 - trot, 4.0, 2.0, 0, 0, Math.PI * 2); ctx.fill();
+        // Neck & head
+        ctx.beginPath();
+        ctx.moveTo(f * 2.4, -2.8 - trot);
+        ctx.lineTo(f * 4.0, -5.6 - trot);
+        ctx.lineTo(f * 5.3, -4.9 - trot);
+        ctx.lineTo(f * 4.0, -1.6 - trot);
+        ctx.closePath();
+        ctx.fill();
+        // Mane
+        ctx.strokeStyle = mane; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(f * 2.2, -3.5 - trot); ctx.lineTo(f * 3.7, -5.8 - trot);
+        ctx.stroke();
       } else if (a.kind === 'rabbit') {
         const hop = a.moving ? Math.abs(Math.sin(a.phase)) * 2.5 : 0;
         ctx.fillStyle = 'rgba(20, 32, 20, 0.22)';
         ctx.beginPath(); ctx.ellipse(0, 1.0, 2.2, 1.0, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#a87b58';
-        ctx.beginPath();
-        ctx.ellipse(0, -1.2 - hop, 2.2, 1.5, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = a.variant === 1 ? '#ebe4d8' : '#a87b58';
+        ctx.beginPath(); ctx.ellipse(0, -1.2 - hop, 2.2, 1.5, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#faf5eb';
+        ctx.beginPath(); ctx.arc(-f * 2.1, -1.4 - hop, 0.85, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = a.variant === 1 ? '#f5f0e6' : '#b98b66';
+        ctx.beginPath(); ctx.arc(f * 1.6, -2.2 - hop, 1.25, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(f * 1.1, -4.7 - hop, 0.7, 2.0);
+        ctx.fillRect(f * 1.9, -4.5 - hop, 0.7, 1.8);
+      } else if (a.kind === 'deer') {
+        const step = a.moving ? Math.abs(Math.sin(a.phase)) * 1.0 : 0;
+        ctx.fillStyle = 'rgba(20, 32, 20, 0.22)';
+        ctx.beginPath(); ctx.ellipse(0, 1.8, 3.8, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+        // Slender legs
+        ctx.strokeStyle = '#7d5434'; ctx.lineWidth = 0.85;
         ctx.beginPath();
-        ctx.arc(-a.facing * 2.1, -1.4 - hop, 0.85, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#b98b66';
+        ctx.moveTo(-2.1, -1.4 - step); ctx.lineTo(-2.1, 1.7);
+        ctx.moveTo(1.8, -1.4 - step); ctx.lineTo(1.8, 1.7);
+        ctx.stroke();
+        // Fawn body + white tail + pale spots
+        ctx.fillStyle = '#b87d4b';
+        ctx.beginPath(); ctx.ellipse(0, -2.5 - step, 3.6, 1.75, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f5e6cf';
+        ctx.beginPath(); ctx.arc(-f * 3.4, -2.9 - step, 0.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-0.8, -2.9 - step, 0.45, 0, Math.PI * 2); ctx.arc(0.7, -2.4 - step, 0.45, 0, Math.PI * 2); ctx.fill();
+        // Neck & head
+        ctx.strokeStyle = '#b87d4b'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(f * 2.4, -2.9 - step); ctx.lineTo(f * 3.4, -5.6 - step); ctx.stroke();
+        ctx.fillStyle = '#b87d4b';
+        ctx.beginPath(); ctx.ellipse(f * 3.8, -5.8 - step, 1.35, 0.95, 0, 0, Math.PI * 2); ctx.fill();
+        // Branching antlers (on adults)
+        if (!a.isBaby) {
+          ctx.strokeStyle = '#63432b'; ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(f * 3.3, -6.5 - step); ctx.lineTo(f * 2.8, -8.5 - step);
+          ctx.moveTo(f * 3.0, -7.6 - step); ctx.lineTo(f * 4.0, -8.4 - step);
+          ctx.stroke();
+        }
+      } else if (a.kind === 'fox') {
+        const hop = a.moving ? Math.abs(Math.sin(a.phase)) * 1.4 : 0;
+        ctx.fillStyle = 'rgba(20, 32, 20, 0.22)';
+        ctx.beginPath(); ctx.ellipse(0, 1.2, 3.1, 1.1, 0, 0, Math.PI * 2); ctx.fill();
+        // Bushy white-tipped tail
+        ctx.fillStyle = '#e0692b';
+        ctx.beginPath(); ctx.ellipse(-f * 3.2, -1.9 - hop, 2.3, 1.15, -f * 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff8ee';
+        ctx.beginPath(); ctx.arc(-f * 4.8, -2.3 - hop, 0.95, 0, Math.PI * 2); ctx.fill();
+        // Body
+        ctx.fillStyle = '#e67232';
+        ctx.beginPath(); ctx.ellipse(0, -1.6 - hop, 2.8, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+        // Head + pointed ears
+        ctx.beginPath(); ctx.arc(f * 2.3, -2.6 - hop, 1.45, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff5e6';
+        ctx.beginPath(); ctx.ellipse(f * 3.2, -2.2 - hop, 0.85, 0.55, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d45a1e';
         ctx.beginPath();
-        ctx.arc(a.facing * 1.6, -2.2 - hop, 1.25, 0, Math.PI * 2);
+        ctx.moveTo(f * 1.6, -3.7 - hop); ctx.lineTo(f * 1.3, -5.0 - hop); ctx.lineTo(f * 2.4, -4.0 - hop);
+        ctx.moveTo(f * 2.4, -3.8 - hop); ctx.lineTo(f * 2.9, -5.0 - hop); ctx.lineTo(f * 3.1, -3.6 - hop);
         ctx.fill();
-        ctx.fillRect(a.facing * 1.1, -4.7 - hop, 0.7, 2.0);
-        ctx.fillRect(a.facing * 1.9, -4.5 - hop, 0.7, 1.8);
+      } else if (a.kind === 'chicken') {
+        const peck = !a.moving ? Math.max(0, Math.sin(a.phase * 1.6)) * 1.1 : 0;
+        const hop = a.moving ? Math.abs(Math.sin(a.phase)) * 0.9 : 0;
+        ctx.fillStyle = 'rgba(20, 32, 20, 0.2)';
+        ctx.beginPath(); ctx.ellipse(0, 1.0, 2.1, 0.9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = a.variant === 1 ? '#c97a46' : (a.variant === 2 ? '#e6c58c' : '#fffaf0');
+        ctx.beginPath(); ctx.ellipse(0, -1.3 - hop, 2.1, 1.55, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(f * 1.6, -2.5 - hop + peck, 1.1, 0, Math.PI * 2); ctx.fill();
+        // Red comb & orange beak
+        ctx.fillStyle = '#d64538';
+        ctx.beginPath(); ctx.arc(f * 1.5, -3.7 - hop + peck, 0.65, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#eb9b34';
+        ctx.beginPath(); ctx.moveTo(f * 2.5, -2.6 - hop + peck); ctx.lineTo(f * 3.4, -2.2 - hop + peck); ctx.lineTo(f * 2.5, -1.9 - hop + peck); ctx.fill();
+      } else if (a.kind === 'cat') {
+        const step = a.moving ? Math.abs(Math.sin(a.phase)) * 0.7 : 0;
+        const fur = a.variant === 1 ? '#4a4542' : (a.variant === 2 ? '#f7f3eb' : '#e3964f');
+        ctx.fillStyle = 'rgba(20, 32, 20, 0.2)';
+        ctx.beginPath(); ctx.ellipse(0, 1.1, 2.6, 1.0, 0, 0, Math.PI * 2); ctx.fill();
+        // Curved upright tail
+        ctx.strokeStyle = fur; ctx.lineWidth = 1.05; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-f * 2.1, -1.4 - step);
+        ctx.quadraticCurveTo(-f * 3.6, -3.5 - step, -f * 2.6, -4.8 - step + Math.sin(a.phase) * 0.5);
+        ctx.stroke();
+        // Body & head
+        ctx.fillStyle = fur;
+        ctx.beginPath(); ctx.ellipse(0, -1.4 - step, 2.5, 1.35, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(f * 2.0, -2.4 - step, 1.35, 0, Math.PI * 2); ctx.fill();
+        // Pointy cat ears
+        ctx.beginPath();
+        ctx.moveTo(f * 1.2, -3.4 - step); ctx.lineTo(f * 1.1, -4.6 - step); ctx.lineTo(f * 2.1, -3.7 - step);
+        ctx.moveTo(f * 2.1, -3.7 - step); ctx.lineTo(f * 2.8, -4.6 - step); ctx.lineTo(f * 2.9, -3.3 - step);
+        ctx.fill();
+      } else if (a.kind === 'butterfly') {
+        const flap = 0.35 + Math.abs(Math.sin(a.phase * 4.5)) * 0.9;
+        const cols = ['#f7a8c8', '#8ad6f5', '#ffd86b', '#c6a4f5'];
+        ctx.fillStyle = cols[a.variant % cols.length];
+        ctx.beginPath();
+        ctx.ellipse(-1.4, -0.5, 2.1 * flap, 1.5, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(1.4, -0.5, 2.1 * flap, 1.5, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#3b332d';
+        ctx.fillRect(-0.35, -1.6, 0.7, 2.8);
       }
 
       // Escaped indicator or cute micro-emote bubble
@@ -3451,6 +3860,621 @@
         ctx.fillText(a.emote.icon, 0, -9.3);
       }
       ctx.restore();
+    }
+  }
+
+  /* =========================================================================
+     MYTHOLOGICAL CREATURES (Dragon, Unicorn, Sea Serpent, Phoenix, Kitsune, Garuda, Pegasus)
+     ========================================================================= */
+  function getIslandBoundsInfo() {
+    let minX = 0, maxX = 0, minY = 0, maxY = 0;
+    let first = true;
+    for (const tile of state.tiles.values()) {
+      const p = hexToPixel(tile.q, tile.r);
+      if (first) { minX = maxX = p.x; minY = maxY = p.y; first = false; }
+      else {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+    }
+    const cx = (minX + maxX) * 0.5;
+    const cy = (minY + maxY) * 0.5;
+    const radius = Math.max(150, Math.hypot(maxX - minX, maxY - minY) * 0.5 + 95);
+    return { cx, cy, radius };
+  }
+
+  function syncMythics() {
+    const existing = new Map();
+    for (const m of state.mythics) existing.set(m.id, m);
+
+    const placed = state.stats.placed;
+    const hasLandmark = (id) => Array.from(state.tiles.values()).some(t => t.landmark === id);
+    const bounds = getIslandBoundsInfo();
+    const tilesArr = Array.from(state.tiles.values());
+    const next = [];
+
+    const ensureMythic = (id, speciesId, opts = {}) => {
+      const prev = existing.get(id);
+      if (prev) {
+        prev.orbitCx = bounds.cx;
+        prev.orbitCy = bounds.cy;
+        prev.orbitRx = opts.rx || prev.orbitRx;
+        prev.orbitRy = opts.ry || prev.orbitRy;
+        next.push(prev);
+        return;
+      }
+      const spec = MYTHIC_SPECIES.find(s => s.id === speciesId);
+      if (!spec) return;
+      const startAngle = opts.angle ?? Math.random() * Math.PI * 2;
+      let x = bounds.cx + Math.cos(startAngle) * (opts.rx || 160);
+      let y = bounds.cy + Math.sin(startAngle) * (opts.ry || 110);
+
+      if (spec.layer === 'land' && tilesArr.length > 0) {
+        const prefBiomes = speciesId === 'kitsune' ? ['forest'] : ['grass'];
+        const matching = tilesArr.filter(t => t.edges.some(e => prefBiomes.includes(e)));
+        const homeTile = (matching.length > 0 ? matching : tilesArr)[0];
+        const hc = hexToPixel(homeTile.q, homeTile.r);
+        x = hc.x;
+        y = hc.y;
+      }
+
+      next.push({
+        id,
+        speciesId,
+        layer: spec.layer,
+        variant: opts.variant || 0,
+        x, y,
+        tx: x, ty: y,
+        vx: 1, vy: 0,
+        angle: startAngle,
+        heading: 0,
+        facing: 1,
+        orbitCx: bounds.cx,
+        orbitCy: bounds.cy,
+        orbitRx: opts.rx || 180,
+        orbitRy: opts.ry || 125,
+        orbitSpeed: opts.speed || 0.24,
+        phase: opts.phase ?? Math.random() * Math.PI * 2,
+        timer: 1.5,
+        moving: false,
+        blessCd: 0,
+        sparkleTimer: 0.2,
+        emote: null,
+        trail: [],
+      });
+    };
+
+    // 1. Sky Dragon (emerald-gold) visits from tile 1! Second Golden Dragon joins with Dragon Shrine or 60+ tiles!
+    if (placed >= 1) {
+      ensureMythic('mythic:dragon:1', 'dragon', {
+        rx: Math.max(150, bounds.radius * 0.92),
+        ry: Math.max(105, bounds.radius * 0.64),
+        speed: 0.27,
+        angle: 0.6,
+        variant: 0,
+      });
+    }
+    if (placed >= 60 || hasLandmark('dragon_shrine')) {
+      ensureMythic('mythic:dragon:gold', 'dragon', {
+        rx: Math.max(210, bounds.radius * 1.15),
+        ry: Math.max(145, bounds.radius * 0.8),
+        speed: -0.22,
+        angle: 3.4,
+        variant: 1,
+      });
+    }
+
+    // 2. Unicorn on meadows (5+ tiles or Sakura/Treehouse)
+    if (placed >= 5 || hasLandmark('sakura') || hasLandmark('treehouse')) {
+      ensureMythic('mythic:unicorn:1', 'unicorn', { variant: 0 });
+    }
+
+    // 3. Sea Serpent / Leviathan encircling the island ocean (9+ tiles or Lighthouse/Harbor)
+    if (placed >= 9 || hasLandmark('lighthouse') || hasLandmark('harbor')) {
+      ensureMythic('mythic:leviathan:1', 'leviathan', {
+        rx: bounds.radius + 95,
+        ry: bounds.radius * 0.78 + 75,
+        speed: 0.16,
+        angle: 2.1,
+      });
+    }
+
+    // 4. Phoenix soaring overhead (14+ tiles or Wizard Tower)
+    if (placed >= 14 || hasLandmark('wizard_tower')) {
+      ensureMythic('mythic:phoenix:1', 'phoenix', {
+        rx: Math.max(175, bounds.radius * 1.05),
+        ry: Math.max(120, bounds.radius * 0.74),
+        speed: -0.31,
+        angle: 4.5,
+      });
+    }
+
+    // 5. Nine-Tailed Kitsune roaming forests/shrines (20+ tiles or Pavilion/Temple)
+    if (placed >= 20 || hasLandmark('pavilion') || hasLandmark('temple')) {
+      ensureMythic('mythic:kitsune:1', 'kitsune', { variant: 0 });
+    }
+
+    // 6. Golden Garuda (28+ tiles or Temple/Castle)
+    if (placed >= 28 || hasLandmark('castle')) {
+      ensureMythic('mythic:garuda:1', 'garuda', {
+        rx: Math.max(205, bounds.radius * 1.18),
+        ry: Math.max(140, bounds.radius * 0.82),
+        speed: 0.25,
+        angle: 1.2,
+      });
+    }
+
+    // 7. Cloud Pegasus (38+ tiles or Observatory/Crystal Cave)
+    if (placed >= 38 || hasLandmark('observatory') || hasLandmark('crystal_cave')) {
+      ensureMythic('mythic:pegasus:1', 'pegasus', {
+        rx: Math.max(190, bounds.radius * 1.0),
+        ry: Math.max(130, bounds.radius * 0.72),
+        speed: -0.24,
+        angle: 5.2,
+      });
+    }
+
+    // Announce newly arrived mythological creatures!
+    for (const m of next) {
+      if (!existing.has(m.id) && placed > 1) {
+        const spec = MYTHIC_SPECIES.find(s => s.id === m.speciesId);
+        if (spec) {
+          addVillageLog(`${spec.icon} ${spec.name} hadir di Lembah Santai!`);
+          showToast(`${spec.icon} Makhluk mitologi hadir: ${spec.name}! (Klik untuk berkah)`);
+        }
+      }
+    }
+
+    state.mythics = next;
+  }
+
+  function updateMythics(dt) {
+    if (state.mythics.length === 0) return;
+    const tilesArr = Array.from(state.tiles.values());
+
+    for (const m of state.mythics) {
+      m.phase += dt * 4.2;
+      if (m.blessCd > 0) m.blessCd = Math.max(0, m.blessCd - dt);
+      if (m.emote) {
+        m.emote.life -= dt;
+        if (m.emote.life <= 0) m.emote = null;
+      }
+
+      if (m.layer === 'sky' || m.layer === 'sea') {
+        const prevX = m.x;
+        const prevY = m.y;
+        m.angle += m.orbitSpeed * dt;
+        const wave = m.speciesId === 'dragon'
+          ? Math.sin(m.angle * 2) * 0.22
+          : (m.speciesId === 'phoenix' ? Math.cos(m.angle * 2) * 0.18 : Math.sin(m.angle * 3) * 0.08);
+        const nx = m.orbitCx + Math.cos(m.angle) * m.orbitRx * (1 + wave);
+        const ny = m.orbitCy + Math.sin(m.angle) * m.orbitRy * (1 - wave * 0.65);
+        m.vx = (nx - prevX) / Math.max(dt, 0.001);
+        m.vy = (ny - prevY) / Math.max(dt, 0.001);
+        m.x = nx;
+        m.y = ny;
+        m.heading = Math.atan2(m.vy, m.vx);
+        if (Math.abs(m.vx) > 0.5) m.facing = m.vx >= 0 ? 1 : -1;
+
+        // Store recent positions for undulating dragon/serpent segments
+        if (m.speciesId === 'dragon' || m.speciesId === 'leviathan') {
+          m.trail.unshift({ x: m.x, y: m.y });
+          if (m.trail.length > 26) m.trail.length = 26;
+        }
+
+        // Gentle magical trail sparkles (skipped in lite mode)
+        if (!state.liteMode) {
+          m.sparkleTimer -= dt;
+          if (m.sparkleTimer <= 0) {
+            m.sparkleTimer = m.speciesId === 'phoenix' ? 0.14 : 0.26;
+            const sparkCol = m.speciesId === 'phoenix' ? '#ff9f43'
+              : (m.speciesId === 'leviathan' ? '#a0f0ff'
+                : (m.speciesId === 'pegasus' ? '#ffffff' : '#ffe07a'));
+            state.particles.push({
+              x: m.x - Math.cos(m.heading) * 10 + (Math.random() - 0.5) * 6,
+              y: m.y - Math.sin(m.heading) * 10 + (Math.random() - 0.5) * 6,
+              vx: (Math.random() - 0.5) * 12,
+              vy: -8 - Math.random() * 10,
+              size: 2.2 + Math.random() * 1.8,
+              color: sparkCol,
+              life: 0.65,
+              maxLife: 0.65,
+            });
+          }
+        }
+      } else {
+        // Land mythological creatures (Unicorn, Kitsune) roam serenely across placed tiles
+        m.timer -= dt;
+        if (m.moving) {
+          const dx = m.tx - m.x;
+          const dy = m.ty - m.y;
+          const dist = Math.hypot(dx, dy);
+          const spd = m.speciesId === 'unicorn' ? 16 : 18;
+          if (Math.abs(dx) > 0.2) m.facing = dx >= 0 ? 1 : -1;
+          if (dist <= spd * dt + 1) {
+            m.x = m.tx; m.y = m.ty;
+            m.moving = false;
+            m.timer = 2.0 + Math.random() * 2.8;
+          } else {
+            m.x += (dx / dist) * spd * dt;
+            m.y += (dy / dist) * spd * dt;
+          }
+          if (!state.liteMode) {
+            m.sparkleTimer -= dt;
+            if (m.sparkleTimer <= 0) {
+              m.sparkleTimer = 0.28;
+              state.particles.push({
+                x: m.x, y: m.y - 2,
+                vx: (Math.random() - 0.5) * 10,
+                vy: -10 - Math.random() * 10,
+                size: 2.1,
+                color: m.speciesId === 'unicorn' ? '#f9c6ff' : '#9ef6ff',
+                life: 0.55,
+                maxLife: 0.55,
+              });
+            }
+          }
+        } else if (m.timer <= 0 && tilesArr.length > 0) {
+          const pref = m.speciesId === 'kitsune' ? 'forest' : 'grass';
+          const pool = tilesArr.filter(t => t.edges.includes(pref) || t.landmark === 'sakura' || t.landmark === 'treehouse' || t.landmark === 'temple');
+          const pickList = pool.length > 0 ? pool : tilesArr;
+          const targetTile = pickList[Math.floor(Math.random() * pickList.length)];
+          const tc = hexToPixel(targetTile.q, targetTile.r);
+          m.tx = tc.x + (Math.random() - 0.5) * 28;
+          m.ty = tc.y + (Math.random() - 0.5) * 24;
+          m.moving = true;
+        }
+      }
+    }
+  }
+
+  function tryBlessMythicAt(wx, wy) {
+    const hitR = clamp(24 / Math.sqrt(Math.max(0.5, state.camera.zoom)), 16, 32);
+    for (const m of state.mythics) {
+      if (Math.hypot(m.x - wx, m.y - wy) <= hitR) {
+        const spec = MYTHIC_SPECIES.find(s => s.id === m.speciesId);
+        if (!spec) return false;
+        if (m.blessCd > 0) {
+          m.emote = { icon: '✨', life: 1.5 };
+          addFloatingText(m.x, m.y - 16, `${spec.icon} ${spec.name}`, spec.blessColor);
+          Sound.playLanternPop();
+          return true;
+        }
+        m.blessCd = 18;
+        m.emote = { icon: '✨', life: 2.2 };
+        state.score += 25;
+        state.life.mythicBlessings = (state.life.mythicBlessings || 0) + 1;
+        spawnBurst(m.x, m.y, spec.blessColor, 18);
+        addFloatingText(m.x, m.y - 18, `${spec.icon} Berkah ${spec.name}! +25`, spec.blessColor);
+        Sound.playQuestComplete();
+        document.getElementById('scoreVal').textContent = state.score.toLocaleString('id-ID');
+        if (state.life.mythicBlessings <= 3 || state.life.mythicBlessings % 5 === 0) {
+          addVillageLog(`${spec.icon} ${spec.name} memberi berkah Harmoni untuk lembah!`);
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function drawMythicsLayer(layer, themeObj) {
+    if (state.mythics.length === 0) return;
+    const halfW = (viewW / state.camera.zoom) * 0.62 + 80;
+    const halfH = (viewH / state.camera.zoom) * 0.62 + 80;
+
+    for (const m of state.mythics) {
+      if (m.layer !== layer) continue;
+      if (Math.abs(m.x - state.camera.x) > halfW || Math.abs(m.y - state.camera.y) > halfH) continue;
+
+      if (m.speciesId === 'dragon') {
+        const isGold = m.variant === 1;
+        const bodyMain = isGold ? '#e8a838' : '#2f8a68';
+        const bodyBelly = isGold ? '#fff0a8' : '#f2cf70';
+        const wingCol = isGold ? 'rgba(255, 200, 92, 0.85)' : 'rgba(116, 204, 158, 0.85)';
+        const flap = Math.sin(m.phase * 1.45);
+
+        // Soft shadow projected onto valley below
+        ctx.save();
+        ctx.translate(m.x + 22, m.y + 42);
+        ctx.rotate(m.heading);
+        ctx.fillStyle = 'rgba(18, 30, 26, 0.14)';
+        ctx.beginPath(); ctx.ellipse(0, 0, 18, 7 + Math.abs(flap) * 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // Serpentine undulating tail segments
+        const segCount = Math.min(m.trail.length, 18);
+        for (let i = segCount - 1; i >= 1; i--) {
+          const pt = m.trail[i];
+          const t = 1 - i / Math.max(segCount, 1);
+          const sway = Math.sin(m.phase * 1.8 - i * 0.65) * 3.2;
+          const rad = 1.6 + t * 4.4;
+          const sx = pt.x - Math.sin(m.heading) * sway;
+          const sy = pt.y + Math.cos(m.heading) * sway;
+          ctx.fillStyle = i % 2 === 0 ? bodyMain : bodyBelly;
+          ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Main torso, beating dragon wings, horned head & whiskers
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.heading);
+
+        // Wings
+        const wSpan = 19 + flap * 7;
+        ctx.fillStyle = wingCol;
+        ctx.strokeStyle = bodyMain;
+        ctx.lineWidth = 1.4;
+        // Left wing
+        ctx.beginPath();
+        ctx.moveTo(2, -3);
+        ctx.quadraticCurveTo(-4, -wSpan, -15, -wSpan * 0.72);
+        ctx.quadraticCurveTo(-8, -wSpan * 0.32, -7, -2);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Right wing
+        ctx.beginPath();
+        ctx.moveTo(2, 3);
+        ctx.quadraticCurveTo(-4, wSpan, -15, wSpan * 0.72);
+        ctx.quadraticCurveTo(-8, wSpan * 0.32, -7, 2);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Torso & head
+        ctx.fillStyle = bodyMain;
+        ctx.beginPath(); ctx.ellipse(0, 0, 9.5, 4.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = bodyBelly;
+        ctx.beginPath(); ctx.ellipse(2, 0, 5.5, 2.3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = bodyMain;
+        ctx.beginPath(); ctx.ellipse(11, 0, 6.2, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+        // Golden horns
+        ctx.strokeStyle = '#ffd666'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(9, -3); ctx.lineTo(4, -7.5);
+        ctx.moveTo(9, 3); ctx.lineTo(4, 7.5);
+        ctx.stroke();
+        // Glowing golden eyes & whiskers
+        ctx.fillStyle = '#fff5a0';
+        ctx.beginPath(); ctx.arc(13.2, -1.7, 1.0, 0, Math.PI * 2); ctx.arc(13.2, 1.7, 1.0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffe58f'; ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(16, -1.5); ctx.quadraticCurveTo(21, -5 + flap * 2, 19, -8);
+        ctx.moveTo(16, 1.5); ctx.quadraticCurveTo(21, 5 - flap * 2, 19, 8);
+        ctx.stroke();
+        ctx.restore();
+      } else if (m.speciesId === 'leviathan') {
+        // Sea Serpent gliding in the ocean around the island
+        const segCount = Math.min(m.trail.length, 20);
+        // Foamy wake ripples
+        ctx.strokeStyle = 'rgba(210, 250, 255, 0.38)';
+        ctx.lineWidth = 1.4;
+        for (let i = 2; i < segCount; i += 4) {
+          const pt = m.trail[i];
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4 + i * 0.45, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        // Aquatic serpentine coils
+        for (let i = segCount - 1; i >= 1; i--) {
+          const pt = m.trail[i];
+          const t = 1 - i / Math.max(segCount, 1);
+          const sway = Math.sin(m.phase * 1.7 - i * 0.6) * 4.5;
+          const sx = pt.x - Math.sin(m.heading) * sway;
+          const sy = pt.y + Math.cos(m.heading) * sway;
+          ctx.fillStyle = i % 3 === 0 ? '#6ad4e0' : '#2a7b96';
+          ctx.beginPath(); ctx.arc(sx, sy, 2 + t * 5.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.heading);
+        ctx.fillStyle = '#246b85';
+        ctx.beginPath(); ctx.ellipse(4, 0, 8.5, 5.0, 0, 0, Math.PI * 2); ctx.fill();
+        // Flowing turquoise crest fins
+        ctx.fillStyle = '#8ef0f7';
+        ctx.beginPath();
+        ctx.moveTo(2, -4); ctx.lineTo(-5, -10); ctx.lineTo(-2, -3);
+        ctx.moveTo(2, 4); ctx.lineTo(-5, 10); ctx.lineTo(-2, 3);
+        ctx.fill();
+        ctx.fillStyle = '#d4ffff';
+        ctx.beginPath(); ctx.arc(8.5, -1.8, 1.1, 0, Math.PI * 2); ctx.arc(8.5, 1.8, 1.1, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (m.speciesId === 'phoenix') {
+        const flap = Math.sin(m.phase * 1.8);
+        // Warm glow halo
+        ctx.save();
+        ctx.drawImage(lanternGlowSprite, m.x - 24, m.y - 24, 48, 48);
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.heading);
+        // Flowing flame tail ribbons
+        for (let t = -1; t <= 1; t++) {
+          ctx.strokeStyle = t === 0 ? '#ffd166' : '#ff6b35';
+          ctx.lineWidth = t === 0 ? 2.4 : 1.7;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-6, t * 2);
+          ctx.quadraticCurveTo(-16, t * 7 + Math.sin(m.phase * 2 + t) * 4, -26, t * 5 - Math.sin(m.phase * 2 + t) * 4);
+          ctx.stroke();
+        }
+        // Fiery sweeping wings
+        const span = 18 + flap * 6;
+        ctx.fillStyle = '#f25c2a';
+        ctx.beginPath();
+        ctx.moveTo(4, -2); ctx.quadraticCurveTo(-2, -span, -13, -span * 0.65); ctx.quadraticCurveTo(-6, -4, -5, -1); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(4, 2); ctx.quadraticCurveTo(-2, span, -13, span * 0.65); ctx.quadraticCurveTo(-6, 4, -5, 1); ctx.fill();
+        ctx.fillStyle = '#ffbe47';
+        ctx.beginPath();
+        ctx.moveTo(3, -1); ctx.quadraticCurveTo(-1, -span * 0.65, -9, -span * 0.45); ctx.lineTo(-4, -1); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(3, 1); ctx.quadraticCurveTo(-1, span * 0.65, -9, span * 0.45); ctx.lineTo(-4, 1); ctx.fill();
+        // Body & golden crest
+        ctx.fillStyle = '#d9381e';
+        ctx.beginPath(); ctx.ellipse(2, 0, 7.5, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe066';
+        ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(13, -1.2); ctx.lineTo(13, 1.2); ctx.fill();
+        ctx.restore();
+      } else if (m.speciesId === 'garuda') {
+        const flap = Math.sin(m.phase * 1.35);
+        // Shadow below
+        ctx.save();
+        ctx.translate(m.x + 20, m.y + 44);
+        ctx.rotate(m.heading);
+        ctx.fillStyle = 'rgba(20, 26, 22, 0.14)';
+        ctx.beginPath(); ctx.ellipse(0, 0, 14, 18, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.heading);
+        const span = 21 + flap * 5.5;
+        // Royal crimson-gold plumage wings
+        ctx.fillStyle = '#d99a26';
+        ctx.beginPath();
+        ctx.moveTo(5, -2); ctx.quadraticCurveTo(0, -span, -12, -span * 0.85); ctx.lineTo(-8, -2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(5, 2); ctx.quadraticCurveTo(0, span, -12, span * 0.85); ctx.lineTo(-8, 2); ctx.fill();
+        ctx.fillStyle = '#ffe078';
+        ctx.beginPath();
+        ctx.moveTo(3, -2); ctx.quadraticCurveTo(-1, -span * 0.68, -9, -span * 0.55); ctx.lineTo(-6, -2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(3, 2); ctx.quadraticCurveTo(-1, span * 0.68, -9, span * 0.55); ctx.lineTo(-6, 2); ctx.fill();
+        // Fan tail & regal body + crown
+        ctx.fillStyle = '#b83b28';
+        ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-16, -5); ctx.lineTo(-16, 5); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#e5a832';
+        ctx.beginPath(); ctx.ellipse(2, 0, 8.2, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff0a6';
+        ctx.beginPath(); ctx.arc(9.5, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#c93a24';
+        ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(4, -3.5); ctx.lineTo(10, -2.5); ctx.fill();
+        ctx.restore();
+      } else if (m.speciesId === 'pegasus') {
+        const flap = Math.sin(m.phase * 1.65);
+        const f = m.facing || 1;
+        // Soft shadow below
+        ctx.fillStyle = 'rgba(20, 30, 34, 0.12)';
+        ctx.beginPath(); ctx.ellipse(m.x + 14, m.y + 38, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.save();
+        ctx.translate(m.x, m.y + Math.sin(m.phase * 1.2) * 3.5);
+        // Back feathered wing
+        ctx.fillStyle = 'rgba(225, 242, 255, 0.88)';
+        ctx.beginPath();
+        ctx.moveTo(-f * 1, -3);
+        ctx.quadraticCurveTo(-f * 9, -18 - flap * 6, -f * 16, -9 - flap * 5);
+        ctx.quadraticCurveTo(-f * 8, -4, -f * 3, -1);
+        ctx.fill();
+        // Snow-white horse silhouette
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.ellipse(0, -1, 7.2, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+        // Flowing sky-blue tail & mane
+        ctx.strokeStyle = '#9fd8f5'; ctx.lineWidth = 1.9; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-f * 6.8, -1.5);
+        ctx.quadraticCurveTo(-f * 12, 0 + flap * 2, -f * 13, 3.5);
+        ctx.stroke();
+        // Neck & head
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(f * 4.5, -2.5); ctx.lineTo(f * 8.0, -7.8); ctx.lineTo(f * 10.6, -6.5); ctx.lineTo(f * 7.2, -0.5);
+        ctx.closePath(); ctx.fill();
+        // Front wing
+        ctx.fillStyle = '#f5fbff';
+        ctx.strokeStyle = '#b9dff2'; ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(0, -2.5);
+        ctx.quadraticCurveTo(-f * 6, -16 + flap * 7, -f * 14, -7 + flap * 6);
+        ctx.quadraticCurveTo(-f * 6, -1, -f * 2, -1);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      } else if (m.speciesId === 'unicorn') {
+        const f = m.facing || 1;
+        const trot = m.moving ? Math.abs(Math.sin(m.phase * 1.6)) * 1.8 : Math.sin(m.phase * 0.7) * 0.4;
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        // Gentle aura glow
+        ctx.fillStyle = 'rgba(249, 200, 255, 0.24)';
+        ctx.beginPath(); ctx.ellipse(0, -2, 8.5, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(20, 32, 20, 0.22)';
+        ctx.beginPath(); ctx.ellipse(0, 2.2, 5.4, 1.9, 0, 0, Math.PI * 2); ctx.fill();
+        // Pastel rainbow tail
+        ctx.strokeStyle = '#f2a2d4'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-f * 4.8, -3 - trot);
+        ctx.quadraticCurveTo(-f * 7.6, -1.5 - trot, -f * 7.0, 1.2);
+        ctx.stroke();
+        // White legs
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-2.8, -1.2 - trot); ctx.lineTo(-2.8, 2.0);
+        ctx.moveTo(-1.0, -1.2 - trot); ctx.lineTo(-1.0, 2.0);
+        ctx.moveTo(1.8, -1.2 - trot); ctx.lineTo(1.8, 2.0);
+        ctx.moveTo(3.2, -1.2 - trot); ctx.lineTo(3.2, 2.0);
+        ctx.stroke();
+        // Pearl white body & neck
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.ellipse(0, -3.0 - trot, 5.0, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(f * 3.0, -3.4 - trot); ctx.lineTo(f * 5.2, -7.2 - trot); ctx.lineTo(f * 6.9, -6.2 - trot); ctx.lineTo(f * 4.8, -2.0 - trot);
+        ctx.closePath(); ctx.fill();
+        // Pastel mane
+        ctx.strokeStyle = '#c8a2f7'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(f * 2.8, -4.4 - trot); ctx.lineTo(f * 4.8, -7.4 - trot); ctx.stroke();
+        // Glowing golden spiral horn!
+        ctx.strokeStyle = '#ffd65c'; ctx.lineWidth = 1.35;
+        ctx.beginPath(); ctx.moveTo(f * 5.8, -7.4 - trot); ctx.lineTo(f * 8.2, -10.8 - trot); ctx.stroke();
+        ctx.restore();
+      } else if (m.speciesId === 'kitsune') {
+        const f = m.facing || 1;
+        const hop = m.moving ? Math.abs(Math.sin(m.phase * 1.8)) * 1.9 : 0;
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.fillStyle = 'rgba(20, 32, 20, 0.2)';
+        ctx.beginPath(); ctx.ellipse(0, 1.5, 4.2, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+        // Fanning luminous multi-tails
+        for (let t = -2; t <= 2; t++) {
+          const ang = -f * (0.2 + t * 0.24) + Math.sin(m.phase + t) * 0.1;
+          ctx.save();
+          ctx.translate(-f * 2.6, -2.2 - hop);
+          ctx.rotate(ang);
+          ctx.fillStyle = t % 2 === 0 ? '#ffffff' : '#ffeef2';
+          ctx.beginPath(); ctx.ellipse(-f * 3.4, t * 0.9, 3.6, 1.15, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#e85b48';
+          ctx.beginPath(); ctx.arc(-f * 6.3, t * 0.9, 0.85, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        // White fox body & head
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.ellipse(0, -2.1 - hop, 3.4, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(f * 2.9, -3.4 - hop, 1.85, 0, Math.PI * 2); ctx.fill();
+        // Vermilion-tipped tall fox ears
+        ctx.fillStyle = '#e85b48';
+        ctx.beginPath();
+        ctx.moveTo(f * 2.0, -4.8 - hop); ctx.lineTo(f * 1.5, -6.9 - hop); ctx.lineTo(f * 3.0, -5.1 - hop);
+        ctx.moveTo(f * 3.0, -5.0 - hop); ctx.lineTo(f * 3.8, -6.9 - hop); ctx.lineTo(f * 3.9, -4.5 - hop);
+        ctx.fill();
+        // Orbiting spirit orbs (hitodama)
+        for (let o = 0; o < 2; o++) {
+          const oa = m.phase * 1.1 + o * Math.PI;
+          const ox = Math.cos(oa) * 8.5;
+          const oy = -4.5 + Math.sin(oa) * 3.5;
+          ctx.fillStyle = 'rgba(130, 245, 255, 0.4)';
+          ctx.beginPath(); ctx.arc(ox, oy, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#e0ffff';
+          ctx.beginPath(); ctx.arc(ox, oy, 1.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      if (m.emote) {
+        ctx.save();
+        ctx.globalAlpha = clamp(m.emote.life / 0.5, 0, 1);
+        ctx.fillStyle = 'rgba(255, 250, 235, 0.92)';
+        ctx.beginPath(); ctx.arc(m.x, m.y - 16, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '9px "Segoe UI Emoji", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(m.emote.icon, m.x, m.y - 15.8);
+        ctx.restore();
+      }
     }
   }
 
@@ -3810,6 +4834,7 @@
       state.followVillagerId = state.selectedVillagerId;
       const v = state.villagers.find(item => item.id === state.followVillagerId);
       if (v) {
+        state.camera.zoomAnchor = null;
         state.camera.targetX = v.x;
         state.camera.targetY = v.y;
         if (state.camera.targetZoom < 3.2) state.camera.targetZoom = 3.4;
@@ -3852,6 +4877,7 @@
     if (marriedPairs > 0) parts.push(`💍 ${marriedPairs} Pasang`);
     if (kids > 0) parts.push(`🧒 ${kids} Anak`);
     parts.push(`🐑 ${state.animals.length} Satwa`);
+    if (state.mythics.length > 0) parts.push(`🐉 ${state.mythics.length} Mitologi`);
     if (escaped > 0) parts.push(`💨 ${escaped} Kabur`);
     el.textContent = `🏡 ${parts.join(' • ')}`;
   }
@@ -4044,7 +5070,8 @@
       if (a.isBaby && a.age >= 3) a.isBaby = false;
       if (a.age >= 24 && Math.random() < (a.age >= 32 ? 0.55 : 0.16)) {
         state.life.animalDeaths++;
-        const lbl = a.kind === 'sheep' ? 'domba' : (a.kind === 'rabbit' ? 'kelinci' : 'bebek');
+        const sp = ANIMAL_SPECIES[a.kind];
+        const lbl = sp ? sp.name : 'satwa';
         addVillageLog(`🍃 Seekor ${lbl} tua berpulang dengan alami.`);
         continue;
       }
@@ -4053,10 +5080,12 @@
     state.animals = survivors;
 
     // 2. Breeding — animals multiply naturally
-    if (state.animals.length < 52 && Math.random() < 0.42) {
+    const maxBreed = state.liteMode ? 48 : 88;
+    if (state.animals.length < maxBreed && Math.random() < 0.45) {
       const adults = state.animals.filter(a => !a.isBaby && !a.escaped);
       if (adults.length > 0) {
         const parent = adults[Math.floor(Math.random() * adults.length)];
+        const sp = ANIMAL_SPECIES[parent.kind] || ANIMAL_SPECIES.sheep;
         const baby = {
           ...parent,
           id: `baby:${parent.kind}:${state.nextId++}`,
@@ -4069,26 +5098,26 @@
           herdedBy: null,
           emote: { icon: '💛', life: 1.8, maxLife: 1.8 },
         };
-        if (parent.kind === 'duck') {
+        if (sp.mode === 'water') {
           baby.t = clamp(parent.t + (Math.random() - 0.5) * 0.12, 0.1, 0.9);
         }
         state.animals.push(baby);
         state.life.animalBirths++;
-        const lbl = parent.kind === 'sheep' ? '🐑 anak domba' : (parent.kind === 'rabbit' ? '🐇 anak kelinci' : '🦆 anak bebek');
-        addVillageLog(`✨ Seekor ${lbl} baru lahir!`);
+        addVillageLog(`✨ Seekor ${sp.icon} ${sp.baby} baru lahir!`);
       }
     }
 
-    // 3. Sheep escaping from pasture + herder/villager chasing it back!
+    // 3. Sheep or Pony escaping from pasture + herder/villager chasing it back!
     const activeEscaped = state.animals.filter(a => a.escaped);
     if (activeEscaped.length < 2 && Math.random() < 0.34) {
-      const calmSheep = state.animals.filter(a => a.kind === 'sheep' && !a.escaped && !a.isBaby);
-      if (calmSheep.length > 0) {
-        const runaway = calmSheep[Math.floor(Math.random() * calmSheep.length)];
+      const calmPasture = state.animals.filter(a => (a.kind === 'sheep' || a.kind === 'horse') && !a.escaped && !a.isBaby);
+      if (calmPasture.length > 0) {
+        const runaway = calmPasture[Math.floor(Math.random() * calmPasture.length)];
         runaway.escaped = true;
         runaway.moving = true;
         state.life.animalEscapes++;
-        addVillageLog('💨 Seekor domba kabur dari padang rumput!');
+        const sp = ANIMAL_SPECIES[runaway.kind] || ANIMAL_SPECIES.sheep;
+        addVillageLog(`💨 Seekor ${sp.name} kabur dari padang rumput!`);
 
         const freeAdults = state.villagers.filter(v => !v.isChild && v.state !== 'herding');
         if (freeAdults.length > 0) {
@@ -4542,8 +5571,335 @@
       ctx.lineTo(cx + 10, cy - 10);
       ctx.closePath();
       ctx.fill();
+    } else if (landmarkId === 'watermill') {
+      // Stone-and-timber watermill beside the river
+      ctx.fillStyle = 'rgba(20, 32, 32, 0.24)';
+      ctx.beginPath(); ctx.ellipse(cx - 2, cy + 8, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+      // Stone base & timber cottage
+      ctx.fillStyle = '#cfc7b8';
+      ctx.fillRect(cx - 13, cy - 6, 17, 13);
+      ctx.fillStyle = '#8a5d3b';
+      ctx.fillRect(cx - 13, cy - 6, 17, 2.2);
+      ctx.fillStyle = '#c75c3c';
+      ctx.beginPath();
+      ctx.moveTo(cx - 15, cy - 5); ctx.lineTo(cx - 4.5, cy - 16); ctx.lineTo(cx + 6, cy - 5);
+      ctx.closePath(); ctx.fill();
+      // Cozy lit window
+      ctx.fillStyle = themeObj.windowGlow ? '#ffe285' : '#4a5a63';
+      ctx.fillRect(cx - 8, cy - 2, 4.5, 4.5);
+      if (!staticOnly) drawWatermillWheel(ctx, cx, cy, time);
+    } else if (landmarkId === 'observatory') {
+      // Copper-domed stargazing observatory
+      ctx.fillStyle = 'rgba(22, 30, 32, 0.25)';
+      ctx.beginPath(); ctx.ellipse(cx + 2, cy + 9, 13, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#efe5d1';
+      ctx.fillRect(cx - 10, cy - 8, 20, 17);
+      ctx.fillStyle = '#d4c4a8';
+      ctx.fillRect(cx - 11, cy - 9, 22, 2.5);
+      // Verdigris copper dome
+      ctx.fillStyle = '#4c8f88';
+      ctx.beginPath(); ctx.arc(cx, cy - 9, 10.5, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#70b3aa';
+      ctx.beginPath(); ctx.arc(cx - 2.5, cy - 12, 4.5, Math.PI, 0); ctx.fill();
+      // Brass telescope poking out
+      ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx + 2, cy - 15); ctx.lineTo(cx + 12, cy - 24); ctx.stroke();
+      ctx.fillStyle = themeObj.windowGlow ? '#ffe89c' : '#506470';
+      ctx.beginPath(); ctx.arc(cx, cy - 1, 2.8, 0, Math.PI * 2); ctx.fill();
+      if (!staticOnly) drawObservatorySparkle(ctx, cx, cy, time, themeObj);
+    } else if (landmarkId === 'hot_spring') {
+      // Steaming stone onsen pool surrounded by boulders & bamboo screen
+      ctx.fillStyle = '#6f736d';
+      const rocks = [
+        { x: -13, y: 1, rx: 5.5, ry: 4 }, { x: 13, y: 2, rx: 5.5, ry: 4 },
+        { x: -8, y: -9, rx: 6, ry: 4.5 }, { x: 7, y: -9, rx: 6.5, ry: 4.2 },
+        { x: -6, y: 10, rx: 5.5, ry: 3.6 }, { x: 6, y: 10, rx: 5.8, ry: 3.6 },
+      ];
+      for (const rk of rocks) {
+        ctx.beginPath(); ctx.ellipse(cx + rk.x, cy + rk.y, rk.rx, rk.ry, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      // Thermal turquoise water
+      ctx.fillStyle = '#64c7cf';
+      ctx.beginPath(); ctx.ellipse(cx, cy + 1, 12.5, 8.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#9be8ed';
+      ctx.beginPath(); ctx.ellipse(cx - 1.5, cy, 8.5, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      // Wooden hinoki bucket on rim
+      ctx.fillStyle = '#cfa06b';
+      ctx.fillRect(cx + 9, cy + 5, 4.2, 3.8);
+      if (!staticOnly) drawHotSpringSteam(ctx, cx, cy, time);
+    } else if (landmarkId === 'castle') {
+      // Fairy-tale twin-turret stone castle
+      ctx.fillStyle = 'rgba(26, 26, 30, 0.28)';
+      ctx.beginPath(); ctx.ellipse(cx + 2, cy + 10, 17, 7, 0, 0, Math.PI * 2); ctx.fill();
+      // Main keep walls
+      ctx.fillStyle = '#e4dccb';
+      ctx.fillRect(cx - 11, cy - 11, 22, 20);
+      // Left & right turrets
+      ctx.fillStyle = '#ede5d5';
+      ctx.fillRect(cx - 15, cy - 18, 7.5, 27);
+      ctx.fillRect(cx + 7.5, cy - 18, 7.5, 27);
+      // Center high spire
+      ctx.fillRect(cx - 4.5, cy - 23, 9, 15);
+      // Conical slate-blue roofs
+      ctx.fillStyle = '#48678a';
+      ctx.beginPath(); ctx.moveTo(cx - 16.5, cy - 18); ctx.lineTo(cx - 11.2, cy - 29); ctx.lineTo(cx - 6, cy - 18); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx + 6, cy - 18); ctx.lineTo(cx + 11.2, cy - 29); ctx.lineTo(cx + 16.5, cy - 18); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx - 6, cy - 23); ctx.lineTo(cx, cy - 35); ctx.lineTo(cx + 6, cy - 23); ctx.fill();
+      // Wooden arched castle gate & glowing windows
+      ctx.fillStyle = '#6f4b30';
+      ctx.beginPath(); ctx.arc(cx, cy + 4, 4.2, Math.PI, 0); ctx.lineTo(cx + 4.2, cy + 9); ctx.lineTo(cx - 4.2, cy + 9); ctx.fill();
+      ctx.fillStyle = themeObj.windowGlow ? '#ffe284' : '#3a4a58';
+      ctx.fillRect(cx - 12.6, cy - 13, 2.6, 3.8);
+      ctx.fillRect(cx + 10, cy - 13, 2.6, 3.8);
+      ctx.fillRect(cx - 1.5, cy - 18, 3, 4);
+      if (!staticOnly) drawCastleFlags(ctx, cx, cy, time);
+    } else if (landmarkId === 'treehouse') {
+      // Giant ancient spirit tree with cozy balcony & hanging lanterns
+      ctx.fillStyle = 'rgba(22, 35, 22, 0.28)';
+      ctx.beginPath(); ctx.ellipse(cx + 2, cy + 10, 18, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+      // Wide gnarled trunk
+      ctx.fillStyle = '#6f4b32';
+      ctx.beginPath();
+      ctx.moveTo(cx - 8, cy + 10); ctx.quadraticCurveTo(cx - 5, cy, cx - 5, cy - 10);
+      ctx.lineTo(cx + 5, cy - 10); ctx.quadraticCurveTo(cx + 5, cy, cx + 8, cy + 10);
+      ctx.closePath(); ctx.fill();
+      // Cozy timber cabin tucked in trunk
+      ctx.fillStyle = '#d9b584';
+      ctx.fillRect(cx - 7, cy - 10, 14, 7.5);
+      ctx.fillStyle = themeObj.windowGlow ? '#ffe891' : '#534332';
+      ctx.beginPath(); ctx.arc(cx, cy - 6.5, 2.2, 0, Math.PI * 2); ctx.fill();
+      // Lush golden-emerald spirit canopy
+      const canopy = [
+        { dx: -11, dy: -11, r: 9.5, c: '#3f7d4c' }, { dx: 11, dy: -10, r: 9, c: '#3f7d4c' },
+        { dx: 0, dy: -19, r: 12, c: '#549c5c' }, { dx: -5, dy: -14, r: 8.5, c: '#74bd6c' },
+        { dx: 6, dy: -15, r: 8, c: '#8fd175' },
+      ];
+      for (const b of canopy) {
+        ctx.fillStyle = b.c;
+        ctx.beginPath(); ctx.arc(cx + b.dx, cy + b.dy, b.r, 0, Math.PI * 2); ctx.fill();
+      }
+      if (!staticOnly) drawTreehouseGlow(ctx, cx, cy, time);
+    } else if (landmarkId === 'harbor') {
+      // Cozy wooden pier with dock lantern & moored sailboat
+      ctx.fillStyle = '#7e5536';
+      ctx.fillRect(cx - 15, cy - 5, 19, 9);
+      ctx.fillStyle = '#a37249';
+      for (let i = 0; i < 5; i++) {
+        ctx.fillRect(cx - 14 + i * 3.6, cy - 4.2, 2.4, 7.4);
+      }
+      // Wooden storage crate & bollard
+      ctx.fillStyle = '#c9975b';
+      ctx.fillRect(cx - 13, cy - 9, 5.5, 4.5);
+      ctx.fillStyle = '#5a3b24';
+      ctx.fillRect(cx + 1, cy - 13, 2, 11);
+      ctx.fillStyle = '#ffe07d';
+      ctx.beginPath(); ctx.arc(cx + 2, cy - 13.5, 2.3, 0, Math.PI * 2); ctx.fill();
+      if (!staticOnly) drawHarborBoat(ctx, cx, cy, time);
+    } else if (landmarkId === 'wizard_tower') {
+      // Tall indigo spire with crooked wizard roof & orbiting crystal
+      ctx.fillStyle = 'rgba(24, 22, 42, 0.28)';
+      ctx.beginPath(); ctx.ellipse(cx + 2, cy + 9, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#736c8c';
+      ctx.beginPath();
+      ctx.moveTo(cx - 7.5, cy + 9); ctx.lineTo(cx - 5.5, cy - 18);
+      ctx.lineTo(cx + 5.5, cy - 18); ctx.lineTo(cx + 7.5, cy + 9);
+      ctx.closePath(); ctx.fill();
+      // Crooked midnight-blue pointed wizard hat roof
+      ctx.fillStyle = '#333b6e';
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, cy - 17); ctx.quadraticCurveTo(cx - 2, cy - 29, cx + 6, cy - 35);
+      ctx.quadraticCurveTo(cx + 4, cy - 24, cx + 10, cy - 17);
+      ctx.closePath(); ctx.fill();
+      // Glowing cyan rune window
+      ctx.fillStyle = '#7ef6ff';
+      ctx.beginPath(); ctx.arc(cx, cy - 9, 2.6, 0, Math.PI * 2); ctx.fill();
+      if (!staticOnly) drawWizardCrystal(ctx, cx, cy, time);
+    } else if (landmarkId === 'temple') {
+      // Nusantara terraced stone candi with golden finial
+      ctx.fillStyle = 'rgba(24, 26, 22, 0.28)';
+      ctx.beginPath(); ctx.ellipse(cx + 2, cy + 10, 16, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+      // Stepped stone tiers
+      ctx.fillStyle = '#7c7b75'; ctx.fillRect(cx - 14, cy + 1, 28, 8);
+      ctx.fillStyle = '#8e8d86'; ctx.fillRect(cx - 11, cy - 6, 22, 7.5);
+      ctx.fillStyle = '#9e9d95'; ctx.fillRect(cx - 8, cy - 13, 16, 7.5);
+      ctx.fillStyle = '#adaea6'; ctx.fillRect(cx - 5, cy - 19, 10, 6.5);
+      // Stone doorway & golden stupa top
+      ctx.fillStyle = '#3c3b38'; ctx.fillRect(cx - 2.6, cy + 2.5, 5.2, 6.5);
+      ctx.fillStyle = '#e8b948';
+      ctx.beginPath(); ctx.moveTo(cx - 3.2, cy - 19); ctx.lineTo(cx, cy - 27); ctx.lineTo(cx + 3.2, cy - 19); ctx.fill();
+      if (!staticOnly) drawTempleIncense(ctx, cx, cy, time);
+    } else if (landmarkId === 'crystal_cave') {
+      // Mossy rock cave arch with shimmering amethyst & cyan crystals
+      ctx.fillStyle = 'rgba(24, 20, 38, 0.25)';
+      ctx.beginPath(); ctx.ellipse(cx + 1, cy + 9, 16, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6c7078';
+      ctx.beginPath(); ctx.arc(cx, cy + 4, 13, Math.PI, 0); ctx.lineTo(cx + 13, cy + 8); ctx.lineTo(cx - 13, cy + 8); ctx.fill();
+      ctx.fillStyle = '#2d2842';
+      ctx.beginPath(); ctx.arc(cx, cy + 5, 6.5, Math.PI, 0); ctx.lineTo(cx + 6.5, cy + 8); ctx.lineTo(cx - 6.5, cy + 8); ctx.fill();
+      // Vibrant crystal spires
+      const spires = [
+        { x: -10, y: 2, dx: -5, dy: -13, c: '#b86bff' },
+        { x: -4, y: -3, dx: -1, dy: -16, c: '#6cf0ff' },
+        { x: 5, y: -2, dx: 4, dy: -15, c: '#d88aff' },
+        { x: 10, y: 3, dx: 6, dy: -10, c: '#72e6ff' },
+      ];
+      for (const s of spires) {
+        ctx.fillStyle = s.c;
+        ctx.beginPath();
+        ctx.moveTo(cx + s.x - 2.5, cy + s.y);
+        ctx.lineTo(cx + s.x + s.dx, cy + s.y + s.dy);
+        ctx.lineTo(cx + s.x + 2.5, cy + s.y);
+        ctx.closePath(); ctx.fill();
+      }
+      if (!staticOnly) drawCrystalShimmer(ctx, cx, cy, time);
+    } else if (landmarkId === 'dragon_shrine') {
+      // Sacred crimson-and-gold Dragon Arch Shrine with floating pearl
+      ctx.fillStyle = 'rgba(28, 22, 18, 0.28)';
+      ctx.beginPath(); ctx.ellipse(cx + 2, cy + 10, 16, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+      // Stone dais
+      ctx.fillStyle = '#a39c90'; ctx.fillRect(cx - 13, cy + 4, 26, 5.5);
+      // Crimson pillars
+      ctx.fillStyle = '#c43e2f';
+      ctx.fillRect(cx - 10, cy - 13, 3.5, 18);
+      ctx.fillRect(cx + 6.5, cy - 13, 3.5, 18);
+      // Sweeping golden-trimmed dragon arch
+      ctx.fillStyle = '#b83224';
+      ctx.beginPath();
+      ctx.moveTo(cx - 17, cy - 13);
+      ctx.quadraticCurveTo(cx, cy - 23, cx + 17, cy - 13);
+      ctx.lineTo(cx + 13, cy - 10);
+      ctx.quadraticCurveTo(cx, cy - 17, cx - 13, cy - 10);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#ffd15c'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(cx - 16, cy - 14); ctx.quadraticCurveTo(cx, cy - 23, cx + 16, cy - 14); ctx.stroke();
+      // Glowing dragon orb on altar
+      ctx.fillStyle = '#ffe57a';
+      ctx.beginPath(); ctx.arc(cx, cy - 1, 3.5, 0, Math.PI * 2); ctx.fill();
+      if (!staticOnly) drawDragonShrineEmbers(ctx, cx, cy, time);
     }
     ctx.restore();
+  }
+
+  function drawWatermillWheel(ctx, cx, cy, time) {
+    ctx.save();
+    ctx.translate(cx + 8, cy + 2);
+    ctx.rotate(time * 1.4);
+    ctx.strokeStyle = '#6b4528'; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 8.5, Math.sin(a) * 8.5); ctx.stroke();
+    }
+    ctx.restore();
+    // Sparkling splash
+    const sp = Math.sin(time * 5) * 1.5;
+    ctx.fillStyle = 'rgba(225, 250, 255, 0.78)';
+    ctx.beginPath(); ctx.arc(cx + 8 + sp, cy + 10, 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawObservatorySparkle(ctx, cx, cy, time, themeObj) {
+    const pulse = 0.45 + 0.55 * Math.sin(time * 3.4);
+    ctx.save();
+    ctx.fillStyle = themeObj.windowGlow ? `rgba(255, 240, 160, ${pulse})` : `rgba(255, 252, 220, ${pulse * 0.7})`;
+    ctx.translate(cx + 13, cy - 25);
+    const s = 3.2 + pulse * 1.8;
+    ctx.beginPath();
+    ctx.moveTo(0, -s); ctx.lineTo(1.1, -1.1); ctx.lineTo(s, 0); ctx.lineTo(1.1, 1.1);
+    ctx.lineTo(0, s); ctx.lineTo(-1.1, 1.1); ctx.lineTo(-s, 0); ctx.lineTo(-1.1, -1.1);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawHotSpringSteam(ctx, cx, cy, time) {
+    for (let i = 0; i < 3; i++) {
+      const pt = (time * 0.42 + i * 0.33) % 1;
+      ctx.fillStyle = `rgba(255, 255, 255, ${(1 - pt) * 0.55})`;
+      ctx.beginPath();
+      ctx.arc(cx - 5 + i * 5 + Math.sin(pt * 5 + i) * 3, cy - 1 - pt * 16, 2.8 + pt * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawCastleFlags(ctx, cx, cy, time) {
+    const wave = Math.sin(time * 4.5) * 2.0;
+    const tops = [{ x: cx - 11.2, y: cy - 29 }, { x: cx, y: cy - 35 }, { x: cx + 11.2, y: cy - 29 }];
+    ctx.fillStyle = '#d9483b';
+    for (const tp of tops) {
+      ctx.beginPath();
+      ctx.moveTo(tp.x, tp.y);
+      ctx.lineTo(tp.x + 7, tp.y + 1.5 + wave * 0.5);
+      ctx.lineTo(tp.x, tp.y + 4);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  function drawTreehouseGlow(ctx, cx, cy, time) {
+    for (let i = 0; i < 4; i++) {
+      const a = time * 1.1 + i * 1.57;
+      const gx = cx + Math.cos(a) * 14;
+      const gy = cy - 13 + Math.sin(a * 1.4) * 7;
+      const glow = 0.5 + 0.5 * Math.sin(time * 3 + i);
+      ctx.fillStyle = `rgba(255, 236, 130, ${glow * 0.85})`;
+      ctx.beginPath(); ctx.arc(gx, gy, 1.9, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawHarborBoat(ctx, cx, cy, time) {
+    const bob = Math.sin(time * 2.2) * 1.3;
+    ctx.save();
+    ctx.translate(cx + 10, cy + 5 + bob);
+    ctx.fillStyle = '#8b5734';
+    ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.lineTo(4.5, 3.6); ctx.lineTo(-4.5, 3.6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff6e3';
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(6.5, -1); ctx.lineTo(0, -1); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawWizardCrystal(ctx, cx, cy, time) {
+    const floatY = Math.sin(time * 3.0) * 2.6;
+    const ox = Math.cos(time * 2.2) * 9;
+    const oy = Math.sin(time * 2.2) * 3.5;
+    ctx.save();
+    // Main levitating diamond crystal
+    ctx.fillStyle = 'rgba(130, 240, 255, 0.32)';
+    ctx.beginPath(); ctx.arc(cx + 6, cy - 38 + floatY, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8ef5ff';
+    ctx.beginPath();
+    ctx.moveTo(cx + 6, cy - 43 + floatY); ctx.lineTo(cx + 9.2, cy - 38 + floatY);
+    ctx.lineTo(cx + 6, cy - 33 + floatY); ctx.lineTo(cx + 2.8, cy - 38 + floatY);
+    ctx.closePath(); ctx.fill();
+    // Orbiting magic spark
+    ctx.fillStyle = '#f3a6ff';
+    ctx.beginPath(); ctx.arc(cx + ox, cy - 22 + oy, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawTempleIncense(ctx, cx, cy, time) {
+    for (let i = 0; i < 2; i++) {
+      const pt = (time * 0.35 + i * 0.5) % 1;
+      ctx.fillStyle = `rgba(255, 246, 214, ${(1 - pt) * 0.6})`;
+      ctx.beginPath();
+      ctx.arc(cx + Math.sin(pt * 6 + i) * 2.5, cy - 26 - pt * 14, 1.6 + pt * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawCrystalShimmer(ctx, cx, cy, time) {
+    const pulse = 0.4 + 0.6 * Math.abs(Math.sin(time * 2.8));
+    ctx.fillStyle = `rgba(235, 210, 255, ${pulse})`;
+    ctx.beginPath(); ctx.arc(cx - 5, cy - 15, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgba(170, 252, 255, ${1 - pulse * 0.5})`;
+    ctx.beginPath(); ctx.arc(cx + 8, cy - 13, 1.9, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawDragonShrineEmbers(ctx, cx, cy, time) {
+    for (let i = 0; i < 4; i++) {
+      const pt = (time * 0.45 + i * 0.25) % 1;
+      ctx.fillStyle = `rgba(255, 212, 92, ${1 - pt})`;
+      ctx.beginPath();
+      ctx.arc(cx - 8 + i * 5.2 + Math.sin(pt * 6 + i) * 3, cy - 2 - pt * 22, 1.8 * (1 - pt * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   function drawWindmillSails(ctx, cx, cy, time) {
@@ -4766,8 +6122,22 @@
       drawWindmillSails(ctx, pos.x, pos.y, state.time);
     } else if (tile.landmark === 'lighthouse') {
       drawLighthouseBeam(ctx, pos.x, pos.y, state.time, themeObj);
-    } else if (tile.landmark === 'sakura' && !state.liteMode) {
-      drawSakuraPetals(ctx, pos.x, pos.y, state.time);
+    } else if (tile.landmark === 'watermill') {
+      drawWatermillWheel(ctx, pos.x, pos.y, state.time);
+    } else if (tile.landmark === 'harbor') {
+      drawHarborBoat(ctx, pos.x, pos.y, state.time);
+    } else if (tile.landmark === 'castle') {
+      drawCastleFlags(ctx, pos.x, pos.y, state.time);
+    } else if (tile.landmark === 'wizard_tower') {
+      drawWizardCrystal(ctx, pos.x, pos.y, state.time);
+    } else if (!state.liteMode) {
+      if (tile.landmark === 'sakura') drawSakuraPetals(ctx, pos.x, pos.y, state.time);
+      else if (tile.landmark === 'observatory') drawObservatorySparkle(ctx, pos.x, pos.y, state.time, themeObj);
+      else if (tile.landmark === 'hot_spring') drawHotSpringSteam(ctx, pos.x, pos.y, state.time);
+      else if (tile.landmark === 'treehouse') drawTreehouseGlow(ctx, pos.x, pos.y, state.time);
+      else if (tile.landmark === 'temple') drawTempleIncense(ctx, pos.x, pos.y, state.time);
+      else if (tile.landmark === 'crystal_cave') drawCrystalShimmer(ctx, pos.x, pos.y, state.time);
+      else if (tile.landmark === 'dragon_shrine') drawDragonShrineEmbers(ctx, pos.x, pos.y, state.time);
     }
   }
 
@@ -5447,17 +6817,35 @@
   function updateSimulation(dt) {
     state.time += dt;
 
-    // Responsive camera: instant 1:1 while dragging, snappy lerp otherwise
+    // Responsive camera: instant 1:1 while dragging, exact cursor-anchored zoom, snappy lerp otherwise
+    const zk = 1 - Math.exp(-20 * dt);
     if (isDragging) {
+      state.camera.zoomAnchor = null;
       state.camera.x = state.camera.targetX;
       state.camera.y = state.camera.targetY;
+      state.camera.zoom = lerp(state.camera.zoom, state.camera.targetZoom, zk);
+    } else if (state.camera.zoomAnchor) {
+      const a = state.camera.zoomAnchor;
+      state.camera.zoom = lerp(state.camera.zoom, state.camera.targetZoom, zk);
+      if (Math.abs(state.camera.zoom - state.camera.targetZoom) < 0.0005) {
+        state.camera.zoom = state.camera.targetZoom;
+        state.camera.x = a.wx - (a.sx - viewW / 2) / state.camera.zoom;
+        state.camera.y = a.wy - (a.sy - viewH / 2) / state.camera.zoom;
+        state.camera.targetX = state.camera.x;
+        state.camera.targetY = state.camera.y;
+        state.camera.zoomAnchor = null;
+      } else {
+        state.camera.x = a.wx - (a.sx - viewW / 2) / state.camera.zoom;
+        state.camera.y = a.wy - (a.sy - viewH / 2) / state.camera.zoom;
+        state.camera.targetX = a.wx - (a.sx - viewW / 2) / state.camera.targetZoom;
+        state.camera.targetY = a.wy - (a.sy - viewH / 2) / state.camera.targetZoom;
+      }
     } else {
       const k = 1 - Math.exp(-16 * dt);
       state.camera.x = lerp(state.camera.x, state.camera.targetX, k);
       state.camera.y = lerp(state.camera.y, state.camera.targetY, k);
+      state.camera.zoom = lerp(state.camera.zoom, state.camera.targetZoom, zk);
     }
-    const zk = 1 - Math.exp(-20 * dt);
-    state.camera.zoom = lerp(state.camera.zoom, state.camera.targetZoom, zk);
 
     // Fast snappy tile rotation animation
     if (state.previewRotAnim !== 0) {
@@ -5468,9 +6856,12 @@
     // Keyboard camera panning
     const panSpeed = (480 / state.camera.zoom) * dt;
     const keyPanning = keysDown.has('w') || keysDown.has('arrowup') || keysDown.has('s') || keysDown.has('arrowdown') || keysDown.has('a') || keysDown.has('arrowleft') || keysDown.has('d') || keysDown.has('arrowright');
-    if (keyPanning && state.followVillagerId) {
-      state.followVillagerId = null;
-      refreshVillagerCard();
+    if (keyPanning) {
+      state.camera.zoomAnchor = null;
+      if (state.followVillagerId) {
+        state.followVillagerId = null;
+        refreshVillagerCard();
+      }
     }
     if (keysDown.has('w') || keysDown.has('arrowup')) state.camera.targetY -= panSpeed;
     if (keysDown.has('s') || keysDown.has('arrowdown')) state.camera.targetY += panSpeed;
@@ -5522,9 +6913,10 @@
       b.angle += b.speed * dt;
     }
 
-    // Living villagers, social life cycle, animals, river sampans, weather & lanterns
+    // Living villagers, social life cycle, animals, mythics, river sampans, weather & lanterns
     updateVillagers(dt);
     updateAnimals(dt);
+    updateMythics(dt);
     updateRiverBoats(dt);
     updateVillageLife(dt);
     updateWeather(dt);
@@ -5567,6 +6959,7 @@
     ctx.translate(-state.camera.x, -state.camera.y);
 
     if (!state.liteMode) drawAmbientBoats(themeObj);
+    drawMythicsLayer('sea', themeObj);
     drawFrontierSlots(themeObj);
 
     // Frustum-culled rendering: live vector close-up when zoomed >2.6x (only a few tiles on screen),
@@ -5615,10 +7008,12 @@
 
     drawRiverBoats();
     drawAnimals();
+    drawMythicsLayer('land', themeObj);
     drawVillagers(themeObj);
     drawPlacedTileInspect();
     drawHoverPreview(themeObj);
     drawQuestBadges();
+    drawMythicsLayer('sky', themeObj);
     drawCloudsBirdsBalloons(themeObj);
     drawLanterns();
     drawParticlesAndPopups();
@@ -5708,6 +7103,7 @@
         el.addEventListener('click', () => {
           const tile = state.tiles.get(q.key);
           if (tile) {
+            state.camera.zoomAnchor = null;
             const p = hexToPixel(tile.q, tile.r);
             state.camera.targetX = p.x;
             state.camera.targetY = p.y;
@@ -5779,6 +7175,131 @@
   }
 
   /* =========================================================================
+     OFFLINE MODE & PWA CACHE MANAGEMENT
+     ========================================================================= */
+  let deferredInstallPrompt = null;
+  let swRegistration = null;
+
+  function updateOfflineUI() {
+    const isNetOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const isFileProto = location.protocol === 'file:';
+
+    const mobBadge = document.getElementById('mobileOfflineBadge');
+    if (mobBadge) {
+      mobBadge.classList.toggle('show', isNetOffline);
+    }
+
+    const pill = document.getElementById('offlineStatusPill');
+    const desc = document.getElementById('offlineStatusDesc');
+
+    if (pill) {
+      pill.classList.toggle('is-offline', isNetOffline);
+      if (isNetOffline) {
+        pill.textContent = '📴 Sedang Offline';
+      } else if (isFileProto) {
+        pill.textContent = '💾 Mode Lokal (100% Offline)';
+      } else if (state.swReady) {
+        pill.textContent = '✅ Offline Otomatis Siap';
+      } else {
+        pill.textContent = '🌿 Siap Lokal';
+      }
+    }
+
+    if (desc) {
+      if (isNetOffline) {
+        desc.textContent = 'Perangkat sedang tanpa koneksi internet. Permainan berjalan penuh dari cache lokal dan progres tetap tersimpan otomatis.';
+      } else if (isFileProto) {
+        desc.textContent = 'Kamu membuka game langsung dari file lokal — sudah 100% bisa dimainkan offline kapan saja!';
+      } else if (state.swReady) {
+        desc.textContent = 'Mode offline aktif otomatis lewat Service Worker! Kamu bisa mematikan internet kapan saja dan game tetap berjalan penuh.';
+      } else {
+        desc.textContent = 'Lembah Santai 100% mandiri tanpa aset eksternal. Progres duniamu tersimpan otomatis di perangkat ini.';
+      }
+    }
+  }
+
+  function triggerOfflineCache(notify = true) {
+    saveGame();
+    if (location.protocol === 'file:') {
+      if (notify) showToast('💾 Game berjalan dari file lokal — sudah 100% siap offline!');
+      return;
+    }
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: 'CACHE_NOW' });
+      if (notify) showToast('📥 Menyimpan file game ke cache offline...');
+    } else if ('caches' in window) {
+      caches.open('lembah-santai-offline-v2')
+        .then((cache) => cache.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg']))
+        .then(() => {
+          state.swReady = true;
+          updateOfflineUI();
+          if (notify) showToast('✅ Cache offline siap! Game bisa dimainkan tanpa internet.');
+        })
+        .catch(() => {
+          if (notify) showToast('💾 Progres tersimpan lokal. Gunakan "Unduh Game (.html)" untuk salinan offline.');
+        });
+    } else if (notify) {
+      showToast('💾 Progres tersimpan lokal! Unduh salinan (.html) untuk main offline di mana saja.');
+    }
+  }
+
+  function downloadStandaloneOfflineHtml() {
+    saveGame();
+    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Lembah-Santai-Offline.html';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    showToast('📦 Salinan offline Lembah-Santai-Offline.html berhasil diunduh!');
+  }
+
+  function initOfflineSupport() {
+    if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        swRegistration = reg;
+        state.swReady = true;
+        updateOfflineUI();
+      }).catch(() => {
+        updateOfflineUI();
+      });
+
+      navigator.serviceWorker.addEventListener('message', (ev) => {
+        if (ev.data?.type === 'CACHE_READY') {
+          state.swReady = true;
+          updateOfflineUI();
+          showToast('✅ Cache offline diperbarui! Aman dimainkan tanpa internet.');
+        }
+      });
+    }
+
+    window.addEventListener('online', () => {
+      updateOfflineUI();
+      showToast('🌐 Koneksi internet kembali terhubung');
+    });
+    window.addEventListener('offline', () => {
+      saveGame();
+      updateOfflineUI();
+      showToast('📴 Mode Offline aktif — permainan & simpanan tetap aman!');
+    });
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const installBtn = document.getElementById('btnInstallPWA');
+      if (installBtn) installBtn.style.display = '';
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const installBtn = document.getElementById('btnInstallPWA');
+      if (installBtn) installBtn.style.display = 'none';
+      showToast('📲 Lembah Santai terpasang! Bisa dibuka langsung secara offline.');
+    });
+
+    updateOfflineUI();
+  }
+
+  /* =========================================================================
      MODALS & POSTCARD PHOTO EXPORT
      ========================================================================= */
   function openModal(id) {
@@ -5818,9 +7339,11 @@
     if (civEl) {
       const kids = state.villagers.filter(v => v.isChild).length;
       const pairs = Math.floor(state.villagers.filter(v => v.spouseId).length / 2);
-      const sheep = state.animals.filter(a => a.kind === 'sheep').length;
-      const rabbits = state.animals.filter(a => a.kind === 'rabbit').length;
-      const ducks = state.animals.filter(a => a.kind === 'duck').length;
+      const countAnimal = (k) => state.animals.filter(a => a.kind === k).length;
+      const animalChips = Object.entries(ANIMAL_SPECIES)
+        .map(([k, sp]) => ({ icon: sp.icon, n: countAnimal(k) }))
+        .filter(x => x.n > 0)
+        .map(x => `${x.icon} ${x.n}`);
       const lifeChips = [
         `💍 Pasangan: ${pairs}`,
         `🧒 Anak-anak: ${kids}`,
@@ -5829,8 +7352,9 @@
         `💔 Perceraian: ${state.life.divorces}`,
         `🕊️ Wafat: ${state.life.deaths}`,
         `☕ Ngumpul Ngopi: ${state.life.gatherings}`,
-        `🐑 Domba: ${sheep} • 🐇 ${rabbits} • 🦆 ${ducks}`,
+        animalChips.length > 0 ? animalChips.join(' • ') : '🐑 0 Satwa',
         `✨ Satwa Lahir: ${state.life.animalBirths} • 💨 Kabur: ${state.life.animalEscapes}`,
+        `🐉 Berkah Mitologi: ${state.life.mythicBlessings || 0}`,
       ];
       civEl.innerHTML = lifeChips.map(c => `<span class="job-chip">${c}</span>`).join('');
     }
@@ -5861,6 +7385,19 @@
           return `<span class="job-chip">${j.icon} ${j.title} <strong>(${count})</strong></span>`;
         }).join('');
       }
+    }
+
+    const mGrid = document.getElementById('mythicGrid');
+    if (mGrid) {
+      mGrid.innerHTML = MYTHIC_SPECIES.map(sp => {
+        const present = state.mythics.some(m => m.speciesId === sp.id);
+        return `
+          <div class="lm-chip ${present ? '' : 'locked'}" title="${sp.desc}">
+            <span class="lm-e">${sp.icon}</span>
+            ${present ? sp.name : `Petak ke-${sp.unlockAt}`}
+          </div>
+        `;
+      }).join('');
     }
 
     const grid = document.getElementById('landmarkGrid');
@@ -5953,7 +7490,29 @@
   const activeTouchPts = new Map();
   let pinchStartDist = 0;
   let pinchStartZoom = 1;
+  let pinchWorldX = 0;
+  let pinchWorldY = 0;
   let wasPinching = false;
+
+  function zoomAtScreenPoint(factor, sx, sy) {
+    const cam = state.camera;
+    const prevTargetZoom = cam.targetZoom;
+    const nextTargetZoom = clamp(prevTargetZoom * factor, MIN_ZOOM, MAX_ZOOM);
+    if (Math.abs(nextTargetZoom - prevTargetZoom) < 1e-6) return;
+
+    if (state.followVillagerId && Math.hypot(sx - viewW / 2, sy - viewH / 2) > 40) {
+      state.followVillagerId = null;
+      refreshVillagerCard();
+    }
+
+    const wx = (sx - viewW / 2) / cam.zoom + cam.x;
+    const wy = (sy - viewH / 2) / cam.zoom + cam.y;
+
+    cam.targetZoom = nextTargetZoom;
+    cam.targetX = wx - (sx - viewW / 2) / nextTargetZoom;
+    cam.targetY = wy - (sy - viewH / 2) / nextTargetZoom;
+    cam.zoomAnchor = { sx, sy, wx, wy };
+  }
 
   canvas.addEventListener('pointerdown', (e) => {
     Sound.unlock();
@@ -5969,6 +7528,12 @@
         const pts = Array.from(activeTouchPts.values());
         pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
         pinchStartZoom = state.camera.zoom;
+        const mx = (pts[0].x + pts[1].x) * 0.5;
+        const my = (pts[0].y + pts[1].y) * 0.5;
+        const mw = screenToWorld(mx, my);
+        pinchWorldX = mw.x;
+        pinchWorldY = mw.y;
+        state.camera.zoomAnchor = null;
         wasPinching = true;
         isDragging = true;
         return;
@@ -5978,8 +7543,8 @@
     isDragging = false;
     dragStartX = e.clientX;
     dragStartY = e.clientY;
-    camStartX = state.camera.targetX;
-    camStartY = state.camera.targetY;
+    camStartX = state.camera.x;
+    camStartY = state.camera.y;
     canvas.setPointerCapture(e.pointerId);
   });
 
@@ -5990,8 +7555,17 @@
         const pts = Array.from(activeTouchPts.values());
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         const z = clamp(pinchStartZoom * (dist / pinchStartDist), MIN_ZOOM, MAX_ZOOM);
+        const mx = (pts[0].x + pts[1].x) * 0.5;
+        const my = (pts[0].y + pts[1].y) * 0.5;
+        state.camera.zoomAnchor = null;
         state.camera.targetZoom = z;
         state.camera.zoom = z;
+        const nx = pinchWorldX - (mx - viewW / 2) / z;
+        const ny = pinchWorldY - (my - viewH / 2) / z;
+        state.camera.targetX = nx;
+        state.camera.targetY = ny;
+        state.camera.x = nx;
+        state.camera.y = ny;
         return;
       }
     }
@@ -6039,8 +7613,9 @@
 
     if (!wasDragging) {
       const w = screenToWorld(e.clientX, e.clientY);
-      // 1. Click a floating festival lantern for cozy bonus!
+      // 1. Click a floating festival lantern or mythological creature for cozy bonus!
       if (tryPopLanternAt(w.x, w.y)) return;
+      if (tryBlessMythicAt(w.x, w.y)) return;
 
       updateHoverFromScreen(e.clientX, e.clientY);
       if (state.hoverHex) {
@@ -6080,8 +7655,16 @@
       rotateCurrentTile(e.deltaY > 0 ? 1 : -1);
       return;
     }
-    const factor = e.deltaY < 0 ? 1.14 : 0.88;
-    state.camera.targetZoom = clamp(state.camera.targetZoom * factor, MIN_ZOOM, MAX_ZOOM);
+    let dy = e.deltaY;
+    if (e.deltaMode === 1) dy *= 32;
+    else if (e.deltaMode === 2) dy *= viewH;
+    const clamped = clamp(-dy, -220, 220);
+    const factor = Math.pow(1.00145, clamped);
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    zoomAtScreenPoint(factor, sx, sy);
+    updateHoverFromScreen(sx, sy);
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
@@ -6108,14 +7691,17 @@
     } else if (key === 'c') {
       state.followVillagerId = null;
       refreshVillagerCard();
+      state.camera.zoomAnchor = null;
       state.camera.targetX = 0;
       state.camera.targetY = 0;
       state.camera.targetZoom = 1.0;
     } else if (key === 'f') {
       launchFestivalLanterns();
     } else if (key === '+' || key === '=') {
+      state.camera.zoomAnchor = null;
       state.camera.targetZoom = clamp(state.camera.targetZoom * 1.18, MIN_ZOOM, MAX_ZOOM);
     } else if (key === '-') {
+      state.camera.zoomAnchor = null;
       state.camera.targetZoom = clamp(state.camera.targetZoom * 0.85, MIN_ZOOM, MAX_ZOOM);
     }
   });
@@ -6127,6 +7713,22 @@
   /* =========================================================================
      BUTTON BINDINGS
      ========================================================================= */
+  document.getElementById('mobileOfflineBadge')?.addEventListener('click', () => {
+    showToast('📴 Sedang Offline — semua progres tetap tersimpan aman di perangkat!');
+  });
+  document.getElementById('btnRefreshOfflineCache')?.addEventListener('click', () => {
+    triggerOfflineCache(true);
+  });
+  document.getElementById('btnDownloadOfflineHtml')?.addEventListener('click', downloadStandaloneOfflineHtml);
+  document.getElementById('btnInstallPWA')?.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try { await deferredInstallPrompt.userChoice; } catch (_) {}
+    deferredInstallPrompt = null;
+    const installBtn = document.getElementById('btnInstallPWA');
+    if (installBtn) installBtn.style.display = 'none';
+  });
+
   document.getElementById('btnLite').addEventListener('click', () => {
     setLiteMode(!state.liteMode, true);
   });
@@ -6154,14 +7756,21 @@
   const btnSupportToggle = document.getElementById('btnSupportToggle');
   const btnCopySupport = document.getElementById('btnCopySupport');
   if (btnSupportToggle && supportCard) {
+    btnSupportToggle.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
     btnSupportToggle.addEventListener('click', (e) => {
+      e.preventDefault();
       e.stopPropagation();
       supportCard.classList.add('collapsed');
+      btnSupportToggle.setAttribute('aria-expanded', 'false');
       supportCard.title = 'Klik untuk membuka info dukungan GoPay / DANA';
     });
-    supportCard.addEventListener('click', () => {
+    supportCard.addEventListener('click', (e) => {
+      if (e.target === btnSupportToggle || btnSupportToggle.contains(e.target)) return;
       if (supportCard.classList.contains('collapsed')) {
         supportCard.classList.remove('collapsed');
+        btnSupportToggle.setAttribute('aria-expanded', 'true');
         supportCard.removeAttribute('title');
       }
     });
@@ -6204,14 +7813,17 @@
   document.getElementById('btnUndo').addEventListener('click', undoLastMove);
 
   document.getElementById('btnZoomIn').addEventListener('click', () => {
+    state.camera.zoomAnchor = null;
     state.camera.targetZoom = clamp(state.camera.targetZoom * 1.25, MIN_ZOOM, MAX_ZOOM);
   });
   document.getElementById('btnZoomOut').addEventListener('click', () => {
+    state.camera.zoomAnchor = null;
     state.camera.targetZoom = clamp(state.camera.targetZoom * 0.8, MIN_ZOOM, MAX_ZOOM);
   });
   document.getElementById('btnCenter').addEventListener('click', () => {
     state.followVillagerId = null;
     refreshVillagerCard();
+    state.camera.zoomAnchor = null;
     state.camera.targetX = 0;
     state.camera.targetY = 0;
     state.camera.targetZoom = 1.0;
@@ -6344,6 +7956,7 @@
   } catch (_) {}
   resizeCanvas();
   initAmbientWorld();
+  initOfflineSupport();
   syncThemeWithClock(true);
 
   const hadSave = loadGame();
