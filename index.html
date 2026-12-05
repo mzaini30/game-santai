@@ -2239,7 +2239,7 @@
           addFloatingText(pos.x, pos.y - 24, `✨ Misi Selesai! +${bonusScore}`, '#f7c95c');
         }
         const bInfo = BIOMES[q.biome];
-        showToast(`${bInfo.icon} Misi ${bInfo.name} tercapai! ${state.mode === 'classic' ? `+${q.rewardTiles} petak` : `+${bonusScore} Harmoni`}`);
+        showToast(`${bInfo.icon} Misi ${bInfo.name} tercapai! ${state.mode === 'classic' ? `+${q.rewardTiles} petak` : `+${bonusScore} Harmoni`}`, 3);
         Sound.playQuestComplete();
       }
     }
@@ -2333,7 +2333,7 @@
       totalGain += 100;
       state.stats.perfectMatches++;
       if (state.mode === 'classic') state.tilesLeft += 2;
-      showToast('🌟 Cocok Sempurna 6/6! +100 Harmoni' + (state.mode === 'classic' ? ' & +2 petak' : ''));
+      showToast('🌟 Cocok Sempurna 6/6! +100 Harmoni' + (state.mode === 'classic' ? ' & +2 petak' : ''), 2);
     }
     state.score += totalGain;
 
@@ -3058,7 +3058,7 @@
       closeVillagerCard();
     }
     syncAmbientAnimals();
-    syncMythics();
+    syncMythics(stagger);
     syncRiverBoats();
     updateLifeBadge();
   }
@@ -3790,7 +3790,7 @@
     return { cx, cy, radius };
   }
 
-  function syncMythics() {
+  function syncMythics(silent = false) {
     const existing = new Map();
     for (const m of state.mythics) existing.set(m.id, m);
 
@@ -3921,13 +3921,14 @@
       });
     }
 
-    // Announce newly arrived mythological creatures!
-    for (const m of next) {
-      if (!existing.has(m.id) && placed > 1) {
-        const spec = MYTHIC_SPECIES.find(s => s.id === m.speciesId);
-        if (spec) {
-          addVillageLog(`${spec.icon} ${spec.name} hadir di Lembah Santai!`);
-          showToast(`${spec.icon} Makhluk mitologi hadir: ${spec.name}! (Klik untuk berkah)`);
+    // Record newly arrived mythological creatures quietly in the village chronicle (no intrusive toast spam)
+    if (!silent && placed > 1) {
+      for (const m of next) {
+        if (!existing.has(m.id)) {
+          const spec = MYTHIC_SPECIES.find(s => s.id === m.speciesId);
+          if (spec) {
+            addVillageLog(`${spec.icon} ${spec.name} hadir di Lembah Santai!`);
+          }
         }
       }
     }
@@ -4593,7 +4594,7 @@
         maxLife: 24,
       });
     }
-    showToast(customMsg || '🏮 Festival Lampion! Klik lampion terbang untuk bonus Harmoni');
+    showToast(customMsg || '🏮 Festival Lampion! Klik lampion terbang untuk bonus Harmoni', 2);
     Sound.playQuestComplete();
   }
 
@@ -7039,13 +7040,31 @@
     renderDockPreviews();
   }
 
-  function showToast(message) {
+  let activeToastTimer = null;
+  let activeToastPriority = 0;
+  let activeToastAt = 0;
+
+  function showToast(message, priority = 1) {
     const stack = document.getElementById('toastStack');
+    if (!stack) return;
+    const now = performance.now();
+    // Keep at most 1 toast on screen; if a higher-priority toast just appeared, keep the more important one
+    if (stack.childElementCount > 0 && priority < activeToastPriority && (now - activeToastAt) < 1200) {
+      return;
+    }
+    if (activeToastTimer) clearTimeout(activeToastTimer);
+    stack.innerHTML = '';
     const div = document.createElement('div');
     div.className = 'toast';
     div.textContent = message;
     stack.appendChild(div);
-    setTimeout(() => div.remove(), 3400);
+    activeToastPriority = priority;
+    activeToastAt = now;
+    activeToastTimer = setTimeout(() => {
+      div.remove();
+      activeToastPriority = 0;
+      activeToastTimer = null;
+    }, 3200);
   }
 
   function setTheme(themeName) {
@@ -7083,6 +7102,9 @@
      MODALS & POSTCARD PHOTO EXPORT
      ========================================================================= */
   function openModal(id) {
+    document.querySelectorAll('.modal-backdrop.open').forEach(m => {
+      if (m.id !== id) m.classList.remove('open');
+    });
     document.getElementById(id)?.classList.add('open');
   }
   function closeModal(id) {
