@@ -43,11 +43,6 @@
     --panel-border: rgba(173, 108, 72, 0.28);
   }
 
-  body[data-theme="hujan"] {
-    --panel-bg: rgba(236, 241, 242, 0.88);
-    --panel-border: rgba(93, 117, 125, 0.28);
-  }
-
   * {
     box-sizing: border-box;
     user-select: none;
@@ -318,13 +313,6 @@
   .icon-btn:disabled {
     opacity: 0.4;
     pointer-events: none;
-  }
-
-  .divider-v {
-    width: 1px;
-    height: 20px;
-    background: var(--panel-border);
-    margin: 0 2px;
   }
 
   /* Bottom Dock */
@@ -856,14 +844,9 @@
     </div>
   </div>
 
-  <!-- Top Right: Atmosphere & Tools -->
+  <!-- Top Right: Tools -->
   <div class="top-right">
     <div class="panel toolbar">
-      <button class="icon-btn active" data-theme-btn="pagi" title="Pagi Cerah">☀️</button>
-      <button class="icon-btn" data-theme-btn="senja" title="Sore Senja">🌅</button>
-      <button class="icon-btn" data-theme-btn="malam" title="Malam Kunang-kunang">🌙</button>
-      <button class="icon-btn" data-theme-btn="hujan" title="Hujan Gerimis">🌧️</button>
-      <div class="divider-v"></div>
       <button class="icon-btn" id="btnAudio" title="Suara & Musik Santai">🔊</button>
       <button class="icon-btn" id="btnJournal" title="Buku Catatan Lembah">📖 <span class="btn-txt">Catatan</span></button>
       <button class="icon-btn" id="btnPhoto" title="Simpan Foto Kartu Pos">📷</button>
@@ -1090,16 +1073,27 @@
 
   const THEMES = {
     pagi: {
-      waterTop: '#89c0c4',
-      waterBot: '#6da8b0',
-      wave: 'rgba(255, 255, 255, 0.17)',
-      cloud: 'rgba(255, 253, 248, 0.24)',
+      waterTop: '#92c9cc',
+      waterBot: '#73aeb8',
+      wave: 'rgba(255, 255, 255, 0.18)',
+      cloud: 'rgba(255, 252, 244, 0.26)',
       cloudShadow: 'rgba(30, 56, 62, 0.08)',
+      rim: '#7c6a53',
+      rimDark: '#5d4e3c',
+      ambientOverlay: 'rgba(255, 241, 214, 0.08)',
+      windowGlow: false,
+      fireflies: false,
+    },
+    siang: {
+      waterTop: '#7cc0d0',
+      waterBot: '#5ba2b5',
+      wave: 'rgba(255, 255, 255, 0.19)',
+      cloud: 'rgba(255, 255, 255, 0.28)',
+      cloudShadow: 'rgba(24, 52, 62, 0.09)',
       rim: '#7c6a53',
       rimDark: '#5d4e3c',
       ambientOverlay: null,
       windowGlow: false,
-      rain: false,
       fireflies: false,
     },
     senja: {
@@ -1112,7 +1106,6 @@
       rimDark: '#51392f',
       ambientOverlay: 'rgba(246, 146, 76, 0.14)',
       windowGlow: true,
-      rain: false,
       fireflies: true,
     },
     malam: {
@@ -1125,23 +1118,17 @@
       rimDark: '#23272e',
       ambientOverlay: 'rgba(14, 28, 52, 0.34)',
       windowGlow: true,
-      rain: false,
       fireflies: true,
     },
-    hujan: {
-      waterTop: '#6d8c96',
-      waterBot: '#56727d',
-      wave: 'rgba(220, 238, 244, 0.16)',
-      cloud: 'rgba(218, 228, 232, 0.24)',
-      cloudShadow: 'rgba(25, 38, 44, 0.11)',
-      rim: '#5f5c55',
-      rimDark: '#44423d',
-      ambientOverlay: 'rgba(68, 96, 112, 0.16)',
-      windowGlow: true,
-      rain: true,
-      fireflies: false,
-    },
   };
+
+  function getThemeByDeviceTime(date = new Date()) {
+    const h = date.getHours();
+    if (h >= 5 && h < 11) return 'pagi';
+    if (h >= 11 && h < 15) return 'siang';
+    if (h >= 15 && h < 18) return 'senja';
+    return 'malam';
+  }
 
   const SAVE_KEY = 'lembah_santai_save_v1';
 
@@ -1214,8 +1201,6 @@
   const Sound = (() => {
     let ctx = null;
     let enabled = true;
-    let rainNode = null;
-    let rainGain = null;
     // Warm D Major Pentatonic frequencies
     const SCALE = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00, 987.77];
 
@@ -1304,50 +1289,8 @@
       playTone(261.63, 0.06, 0.22, 0.06, 'sine');
     }
 
-    function updateRain(active) {
-      if (!active || !enabled) {
-        if (rainGain && ctx) {
-          rainGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25);
-        }
-        return;
-      }
-      if (!init()) return;
-      if (!rainNode) {
-        const bufferSize = ctx.sampleRate * 2;
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        let lastOut = 0;
-        for (let i = 0; i < bufferSize; i++) {
-          const white = Math.random() * 2 - 1;
-          data[i] = (lastOut + 0.035 * white) / 1.035;
-          lastOut = data[i];
-          data[i] *= 1.8;
-        }
-        rainNode = ctx.createBufferSource();
-        rainNode.buffer = buffer;
-        rainNode.loop = true;
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.value = 950;
-        filter.Q.value = 0.7;
-
-        rainGain = ctx.createGain();
-        rainGain.gain.value = 0.0001;
-
-        rainNode.connect(filter);
-        filter.connect(rainGain);
-        rainGain.connect(ctx.destination);
-        rainNode.start();
-      }
-      rainGain.gain.setTargetAtTime(0.045, ctx.currentTime, 0.4);
-    }
-
     function setEnabled(v) {
       enabled = v;
-      if (!enabled && rainGain && ctx) {
-        rainGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15);
-      }
     }
 
     return {
@@ -1357,7 +1300,6 @@
       playRotate,
       playQuestComplete,
       playUndo,
-      updateRain,
     };
   })();
 
@@ -1366,7 +1308,7 @@
      ========================================================================= */
   const state = {
     mode: 'zen',          // 'zen' | 'classic'
-    theme: 'pagi',        // 'pagi' | 'senja' | 'malam' | 'hujan'
+    theme: getThemeByDeviceTime(), // 'pagi' | 'siang' | 'senja' | 'malam' (auto)
     tiles: new Map(),     // key -> Tile
     frontier: new Map(),  // key -> { q, r } valid placement slots
     queue: [],            // upcoming Tile blueprints (index 0 is current)
@@ -1404,7 +1346,6 @@
     boats: [],
     balloons: [],
     fireflies: [],
-    raindrops: [],
     ripples: [],
     time: 0,
   };
@@ -1859,7 +1800,6 @@
     return {
       version: 1,
       mode: state.mode,
-      theme: state.theme,
       tiles: Array.from(state.tiles.entries()),
       queue: state.queue,
       quests: state.quests,
@@ -1876,7 +1816,7 @@
   function applySerializedState(data) {
     if (!data || !Array.isArray(data.tiles) || data.tiles.length === 0) return false;
     state.mode = data.mode === 'classic' ? 'classic' : 'zen';
-    setTheme(data.theme && THEMES[data.theme] ? data.theme : 'pagi', true);
+    syncThemeWithClock(true);
     state.tiles = new Map(data.tiles);
     state.queue = Array.isArray(data.queue) ? data.queue : [];
     state.quests = Array.isArray(data.quests) ? data.quests : [];
@@ -1919,7 +1859,7 @@
   }
 
   /* =========================================================================
-     AMBIENT LIFE INITIALIZATION (Clouds, Birds, Boats, Balloons, Fireflies, Rain)
+     AMBIENT LIFE INITIALIZATION (Clouds, Birds, Boats, Balloons, Fireflies)
      ========================================================================= */
   function initAmbientWorld() {
     state.clouds = [];
@@ -1966,15 +1906,6 @@
         y: (Math.random() - 0.5) * 1200,
         phase: Math.random() * Math.PI * 2,
         speed: 0.8 + Math.random() * 1.2,
-      });
-    }
-    state.raindrops = [];
-    for (let i = 0; i < 110; i++) {
-      state.raindrops.push({
-        x: Math.random(),
-        y: Math.random(),
-        len: 12 + Math.random() * 14,
-        speed: 0.75 + Math.random() * 0.5,
       });
     }
   }
@@ -2784,18 +2715,6 @@
       ctx.fillStyle = themeObj.ambientOverlay;
       ctx.fillRect(0, 0, viewW, viewH);
     }
-    if (themeObj.rain) {
-      ctx.strokeStyle = 'rgba(220, 240, 248, 0.34)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      for (const rd of state.raindrops) {
-        const rx = rd.x * viewW;
-        const ry = rd.y * viewH;
-        ctx.moveTo(rx, ry);
-        ctx.lineTo(rx - 3.5, ry + rd.len);
-      }
-      ctx.stroke();
-    }
   }
 
   function updateSimulation(dt) {
@@ -2846,16 +2765,6 @@
       if (bl.x > state.camera.x + 1100) {
         bl.x = state.camera.x - 1100;
         bl.y = state.camera.y - 300 + Math.random() * 500;
-      }
-    }
-
-    // Raindrops
-    if (THEMES[state.theme].rain) {
-      for (const rd of state.raindrops) {
-        rd.y += rd.speed * dt;
-        rd.x -= rd.speed * 0.14 * dt;
-        if (rd.y > 1) { rd.y = -0.05; rd.x = Math.random(); }
-        if (rd.x < 0) rd.x += 1;
       }
     }
 
@@ -3037,16 +2946,16 @@
     setTimeout(() => div.remove(), 3400);
   }
 
-  function setTheme(themeName, silent = false) {
+  function setTheme(themeName) {
     if (!THEMES[themeName]) return;
     state.theme = themeName;
     document.body.setAttribute('data-theme', themeName);
-    document.querySelectorAll('[data-theme-btn]').forEach(btn => {
-      btn.classList.toggle('active', btn.getAttribute('data-theme-btn') === themeName);
-    });
-    Sound.updateRain(themeName === 'hujan');
-    renderDockPreviews();
-    if (!silent) saveGame();
+    if (state.queue.length > 0) renderDockPreviews();
+  }
+
+  function syncThemeWithClock(force = false) {
+    const target = getThemeByDeviceTime();
+    if (force || state.theme !== target) setTheme(target);
   }
 
   /* =========================================================================
@@ -3269,15 +3178,10 @@
   /* =========================================================================
      BUTTON BINDINGS
      ========================================================================= */
-  document.querySelectorAll('[data-theme-btn]').forEach(btn => {
-    btn.addEventListener('click', () => setTheme(btn.getAttribute('data-theme-btn')));
-  });
-
   document.getElementById('btnAudio').addEventListener('click', (e) => {
     const next = !Sound.isEnabled();
     Sound.setEnabled(next);
     e.currentTarget.textContent = next ? '🔊' : '🔇';
-    Sound.updateRain(state.theme === 'hujan');
     showToast(next ? '🔊 Suara santai dinyalakan' : '🔇 Suara dimatikan');
   });
 
@@ -3416,6 +3320,7 @@
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
   initAmbientWorld();
+  syncThemeWithClock(true);
 
   const hadSave = loadGame();
   if (!hadSave) {
@@ -3425,9 +3330,10 @@
     showToast(`🌿 Selamat datang kembali! (${state.tiles.size} petak tersimpan)`);
   }
 
-  // Track cozy playtime & periodic autosave
+  // Track cozy playtime, auto-sync atmosphere to device clock & periodic autosave
   setInterval(() => {
     if (!document.hidden) {
+      syncThemeWithClock();
       state.stats.playSeconds += 1;
       if (state.stats.playSeconds % 15 === 0) saveGame();
     }
