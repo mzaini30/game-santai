@@ -1143,10 +1143,8 @@
   <div class="top-right">
     <div class="panel toolbar">
       <button class="icon-btn" id="btnLite" title="Mode Ringan (hemat CPU/GPU untuk laptop spek rendah)">⚡ <span class="btn-txt">Ringan</span></button>
-      <button class="icon-btn" id="btnWeather" title="Ganti Cuaca Santai (Cerah / Gerimis / Pelangi)">☀️</button>
-      <button class="icon-btn" id="btnFestival" title="Lepas Lampion Festival Desa (F)">🏮</button>
       <button class="icon-btn" id="btnConflict" title="Konflik / Perdamaian Antar Faksi Desa (X)">⚔️</button>
-      <button class="icon-btn active" id="btnMusic" title="Musik Latar Kalimba Santai">🎵</button>
+      <button class="icon-btn active" id="btnMusic" title="Musik Latar Celtic Medieval">🎵</button>
       <button class="icon-btn" id="btnAudio" title="Efek Suara & Hujan">🔊</button>
       <button class="icon-btn" id="btnJournal" title="Buku Catatan Lembah">📖 <span class="btn-txt">Catatan</span></button>
       <button class="icon-btn" id="btnPhoto" title="Simpan Foto Kartu Pos">📷</button>
@@ -1694,16 +1692,36 @@
     let unlocked = false;
     let musicStep = 0;
 
-    // Warm D Major Pentatonic frequencies
+    // Warm D Major Pentatonic for SFX + D Dorian Celtic Medieval scale for BGM
     const SCALE = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00, 987.77];
-    // Cozy pentatonic kalimba phrase motifs (indices into SCALE)
-    const MOTIFS = [
-      [0, 2, 3, 5, 4, 3, 2, 0],
-      [3, 5, 6, 7, 5, 3, 2, 3],
-      [2, 3, 5, 4, 2, 0, 1, 2],
-      [5, 4, 3, 2, 3, 5, 7, 5],
+
+    // D Dorian / Celtic Folk note table (Hz)
+    const N = {
+      G2: 98.00, A2: 110.00, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00,
+    };
+
+    // 6/8 Celtic Medieval Mondstadt-inspired 8-bar progression (48 eighth-note beats)
+    // Section A: Dm -> C -> G -> Am | Section B: F -> C -> G -> Dm
+    const CELTIC_BARS = [
+      // Bar 0: Dm (D Dorian home)
+      { bass: [N.D3, N.A3], arp: [N.D4, N.A4, N.D5, N.F4, N.A4, N.D5], mel: [N.A4, null, N.C5, N.D5, null, N.E5], grace: [N.G4, null, null, N.C5, null, null] },
+      // Bar 1: C major
+      { bass: [N.C3, N.G3], arp: [N.C4, N.G4, N.C5, N.E4, N.G4, N.C5], mel: [N.C5, null, N.G4, N.A4, null, N.G4], grace: [N.B4, null, null, null, null, null] },
+      // Bar 2: G major (Dorian bright B natural!)
+      { bass: [N.G2, N.D3], arp: [N.G3, N.D4, N.G4, N.B3, N.D4, N.G4], mel: [N.B4, null, N.A4, N.G4, null, N.E4], grace: [N.A4, null, null, null, null, null] },
+      // Bar 3: Am -> cadence
+      { bass: [N.A2, N.E3], arp: [N.A3, N.E4, N.A4, N.C4, N.E4, N.A4], mel: [N.A4, null, null, N.G4, N.F4, N.E4], grace: [null, null, null, null, null, null] },
+      // Bar 4: F major (soaring pastoral lift)
+      { bass: [N.F3, N.C4], arp: [N.F4, N.C5, N.F5, N.A4, N.C5, N.A4], mel: [N.F5, null, N.E5, N.D5, null, N.C5], grace: [N.E5, null, null, null, null, null] },
+      // Bar 5: C major
+      { bass: [N.C3, N.G3], arp: [N.C4, N.G4, N.C5, N.E4, N.G4, N.E4], mel: [N.E5, null, N.D5, N.C5, null, N.A4], grace: [N.D5, null, null, null, null, null] },
+      // Bar 6: G major (Dorian resolution)
+      { bass: [N.G2, N.D3], arp: [N.G3, N.D4, N.B4, N.G4, N.D4, N.B4], mel: [N.B4, null, N.C5, N.D5, null, N.B4], grace: [N.A4, null, null, N.C5, null, null] },
+      // Bar 7: Dm warm home resolve
+      { bass: [N.D3, N.A3], arp: [N.D4, N.A4, N.D5, N.F4, N.A4, N.D4], mel: [N.D5, null, null, N.A4, null, null], grace: [N.C5, null, null, null, null, null] },
     ];
-    let currentMotif = 0;
 
     function init() {
       if (!ctx) {
@@ -1763,10 +1781,112 @@
       osc.stop(t0 + duration + 0.04);
     }
 
-    function playKalimbaNote(freq, vol = 0.48, duration = 1.35) {
-      // Rich fundamental + gentle octave shimmer so it cuts clearly through laptop speakers
-      playTone(freq, 0, duration, vol, 'triangle', true);
-      playTone(freq * 2, 0.005, duration * 0.45, vol * 0.28, 'sine', true);
+    // 1. Plucked Celtic Harp / Medieval Lute string
+    function playHarpNote(freq, vol = 0.34, duration = 1.15) {
+      if (!ctx || !masterBus) return;
+      const t0 = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t0);
+      overtone.type = 'sine';
+      overtone.frequency.setValueAtTime(freq * 2, t0);
+
+      const ovGain = ctx.createGain();
+      ovGain.gain.setValueAtTime(0.26, t0);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(3600, t0);
+      filter.frequency.exponentialRampToValueAtTime(720, t0 + duration);
+
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(vol, t0 + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+
+      osc.connect(filter);
+      overtone.connect(ovGain);
+      ovGain.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterBus);
+
+      osc.start(t0);
+      overtone.start(t0);
+      osc.stop(t0 + duration + 0.04);
+      overtone.stop(t0 + duration + 0.04);
+    }
+
+    // 2. Pastoral Celtic Tin Whistle / Flute with vibrato & grace-note ornament
+    function playFluteNote(freq, duration = 0.85, vol = 0.36, graceFreq = null) {
+      if (!ctx || !masterBus) return;
+      const t0 = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      if (graceFreq) {
+        osc.frequency.setValueAtTime(graceFreq, t0);
+        osc.frequency.setValueAtTime(freq, t0 + 0.055);
+      } else {
+        osc.frequency.setValueAtTime(freq, t0);
+      }
+
+      // Gentle expressive flute vibrato
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(5.3, t0);
+      lfoGain.gain.setValueAtTime(0, t0);
+      lfoGain.gain.linearRampToValueAtTime(freq * 0.009, t0 + 0.22);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(2400, t0);
+
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(vol, t0 + 0.075);
+      gain.gain.setValueAtTime(vol * 0.85, t0 + Math.max(0.12, duration * 0.68));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterBus);
+
+      osc.start(t0);
+      lfo.start(t0);
+      osc.stop(t0 + duration + 0.05);
+      lfo.stop(t0 + duration + 0.05);
+    }
+
+    // 3. Warm Bowed Cello / Medieval Drone fifth
+    function playDroneChord(rootFreq, fifthFreq, duration = 1.95, vol = 0.24) {
+      if (!ctx || !masterBus) return;
+      const t0 = ctx.currentTime;
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(620, t0);
+
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(vol, t0 + 0.24);
+      gain.gain.setValueAtTime(vol * 0.8, t0 + duration * 0.72);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+
+      filter.connect(gain);
+      gain.connect(masterBus);
+
+      for (const f of [rootFreq, fifthFreq]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, t0);
+        osc.connect(filter);
+        osc.start(t0);
+        osc.stop(t0 + duration + 0.05);
+      }
     }
 
     function playNextMusicBeat() {
@@ -1775,30 +1895,34 @@
       if (!musicEnabled || !unlocked) return;
 
       if (ctx && ctx.state === 'running' && !document.hidden) {
-        const phrase = MOTIFS[currentMotif];
-        const noteIdx = phrase[musicStep % phrase.length];
-        const freq = SCALE[noteIdx];
-        playKalimbaNote(freq, 0.46, 1.45);
+        const totalBeats = CELTIC_BARS.length * 6;
+        const pos = musicStep % totalBeats;
+        const barIdx = Math.floor(pos / 6);
+        const sub = pos % 6;
+        const bar = CELTIC_BARS[barIdx];
 
-        // Warm bass accompaniment every 2 beats
-        if (musicStep % 2 === 0) {
-          const bassFreq = SCALE[musicStep % 4 === 0 ? 0 : 3] * 0.5;
-          playTone(bassFreq, 0.02, 1.9, 0.36, 'triangle', true);
+        // Warm cello drone on bar downbeat
+        if (sub === 0) {
+          playDroneChord(bar.bass[0], bar.bass[1], 1.95, 0.22);
         }
-        // Soft harmonic fifth on phrase accent
-        if (musicStep % 4 === 2) {
-          const harm = SCALE[Math.min(noteIdx + 2, SCALE.length - 1)];
-          playTone(harm, 0.03, 1.25, 0.24, 'sine', true);
+
+        // Rolling 6/8 Celtic harp arpeggio (accent on beat 0 & 3)
+        const arpVol = (sub === 0 || sub === 3) ? 0.36 : 0.24;
+        playHarpNote(bar.arp[sub], arpVol, sub === 0 ? 1.35 : 0.95);
+
+        // Lyrical Celtic whistle/flute melody (alternates phrase density gently across cycles)
+        const melFreq = bar.mel[sub];
+        if (melFreq) {
+          const isLong = (sub + 1 < 6 && bar.mel[sub + 1] === null);
+          const dur = isLong ? 0.92 : 0.44;
+          playFluteNote(melFreq, dur, 0.35, bar.grace[sub]);
         }
 
         musicStep++;
-        if (musicStep % phrase.length === 0) {
-          currentMotif = (currentMotif + 1 + Math.floor(Math.random() * 2)) % MOTIFS.length;
-        }
       }
 
-      const beatMs = (musicStep % 8 === 0) ? 1250 : (720 + Math.random() * 280);
-      musicTimer = setTimeout(playNextMusicBeat, beatMs);
+      // Relaxed 6/8 Celtic ballad tempo (~325ms per eighth note)
+      musicTimer = setTimeout(playNextMusicBeat, 325);
     }
 
     function updateRainAudio(level) {
@@ -4091,6 +4215,12 @@
   function syncRoadsAndCars(villageTiles) {
     const canHaveRoads = state.civ.era >= 2 || (state.civ.buildingsLv2 + state.civ.buildingsLv3) >= 2 || state.civ.powerPlants > 0;
     if (!canHaveRoads || villageTiles.length < 2) {
+      for (const t of state.tiles.values()) {
+        if (t.dyn && t.dyn.roadMask) {
+          t.dyn.roadMask = 0;
+          bumpTileDyn(t);
+        }
+      }
       state.roadLinks = [];
       state.cars = [];
       return;
@@ -4100,14 +4230,21 @@
     const seen = new Set();
     for (const t of villageTiles) {
       const tp = hexToPixel(t.q, t.r);
+      let mask = 0;
       for (let d = 0; d < 6; d++) {
         const nb = state.tiles.get(keyOf(t.q + DIRS[d].dq, t.r + DIRS[d].dr));
         if (!nb || !nb.edges.includes('village')) continue;
+        mask |= (1 << d);
         const pairKey = t.id < nb.id ? `${t.id}:${nb.id}` : `${nb.id}:${t.id}`;
         if (seen.has(pairKey)) continue;
         seen.add(pairKey);
         const np = hexToPixel(nb.q, nb.r);
         links.push({ id: pairKey, x1: tp.x, y1: tp.y, x2: np.x, y2: np.y });
+      }
+      const dObj = ensureTileDyn(t);
+      if ((dObj.roadMask || 0) !== mask) {
+        dObj.roadMask = mask;
+        bumpTileDyn(t);
       }
     }
     state.roadLinks = links;
@@ -4151,73 +4288,46 @@
   }
 
   function drawRoadsAndPowerLines(themeObj) {
+    if (state.powerLinks.length === 0) return;
     const halfW = (viewW / state.camera.zoom) * 0.56 + HEX_R * 2;
     const halfH = (viewH / state.camera.zoom) * 0.56 + HEX_R * 2;
 
-    // 1. Paved Asphalt Roads between town/city tiles
-    if (state.roadLinks.length > 0) {
-      ctx.save();
-      ctx.lineCap = 'round';
-      // Asphalt road bed
-      ctx.strokeStyle = 'rgba(78, 84, 92, 0.82)';
-      ctx.lineWidth = 7.5;
-      ctx.beginPath();
-      for (const r of state.roadLinks) {
-        const mx = (r.x1 + r.x2) * 0.5;
-        const my = (r.y1 + r.y2) * 0.5;
-        if (Math.abs(mx - state.camera.x) > halfW || Math.abs(my - state.camera.y) > halfH) continue;
-        ctx.moveTo(r.x1, r.y1);
-        ctx.lineTo(r.x2, r.y2);
-      }
-      ctx.stroke();
-
-      // Center dashed lane markings
-      ctx.strokeStyle = 'rgba(244, 236, 206, 0.72)';
-      ctx.lineWidth = 1.0;
-      ctx.setLineDash([4, 5]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
+    // Overhead Electricity Poles & Catenary Power Wires (roads are rendered cleanly under buildings per tile)
+    ctx.save();
+    ctx.strokeStyle = state.theme === 'malam' ? 'rgba(195, 224, 245, 0.42)' : 'rgba(54, 62, 68, 0.44)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    for (const pl of state.powerLinks) {
+      const mx = (pl.x1 + pl.x2) * 0.5;
+      const my = (pl.y1 + pl.y2) * 0.5;
+      if (Math.abs(mx - state.camera.x) > halfW || Math.abs(my - state.camera.y) > halfH) continue;
+      ctx.moveTo(pl.x1, pl.y1 - 14);
+      ctx.quadraticCurveTo(mx, my - 8, pl.x2, pl.y2 - 14);
     }
+    ctx.stroke();
 
-    // 2. Electricity Poles & Catenary Power Wires
-    if (state.powerLinks.length > 0) {
-      ctx.save();
-      ctx.strokeStyle = state.theme === 'malam' ? 'rgba(195, 224, 245, 0.42)' : 'rgba(54, 62, 68, 0.48)';
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      for (const pl of state.powerLinks) {
-        const mx = (pl.x1 + pl.x2) * 0.5;
-        const my = (pl.y1 + pl.y2) * 0.5;
-        if (Math.abs(mx - state.camera.x) > halfW || Math.abs(my - state.camera.y) > halfH) continue;
-        ctx.moveTo(pl.x1, pl.y1 - 14);
-        ctx.quadraticCurveTo(mx, my - 8, pl.x2, pl.y2 - 14);
-      }
-      ctx.stroke();
-
-      // Tiny power poles & night streetlamps at endpoints
-      const drawnPoles = new Set();
-      for (const pl of state.powerLinks) {
-        for (const [px, py] of [[pl.x1, pl.y1], [pl.x2, pl.y2]]) {
-          const pk = `${Math.round(px)},${Math.round(py)}`;
-          if (drawnPoles.has(pk)) continue;
-          drawnPoles.add(pk);
-          if (Math.abs(px - state.camera.x) > halfW || Math.abs(py - state.camera.y) > halfH) continue;
-          ctx.strokeStyle = '#5c4d42';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(px, py - 2); ctx.lineTo(px, py - 15);
-          ctx.moveTo(px - 2.6, py - 14); ctx.lineTo(px + 2.6, py - 14);
-          ctx.stroke();
-          if (themeObj.windowGlow) {
-            ctx.drawImage(lanternGlowSprite, px - 9, py - 22, 18, 18);
-            ctx.fillStyle = '#fff3a8';
-            ctx.beginPath(); ctx.arc(px, py - 13.5, 1.3, 0, Math.PI * 2); ctx.fill();
-          }
+    // Tiny power poles & night streetlamps at endpoints
+    const drawnPoles = new Set();
+    for (const pl of state.powerLinks) {
+      for (const [px, py] of [[pl.x1, pl.y1], [pl.x2, pl.y2]]) {
+        const pk = `${Math.round(px)},${Math.round(py)}`;
+        if (drawnPoles.has(pk)) continue;
+        drawnPoles.add(pk);
+        if (Math.abs(px - state.camera.x) > halfW || Math.abs(py - state.camera.y) > halfH) continue;
+        ctx.strokeStyle = '#5c4d42';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(px, py - 2); ctx.lineTo(px, py - 15);
+        ctx.moveTo(px - 2.5, py - 14); ctx.lineTo(px + 2.5, py - 14);
+        ctx.stroke();
+        if (themeObj.windowGlow) {
+          ctx.drawImage(lanternGlowSprite, px - 9, py - 22, 18, 18);
+          ctx.fillStyle = '#fff3a8';
+          ctx.beginPath(); ctx.arc(px, py - 13.5, 1.3, 0, Math.PI * 2); ctx.fill();
         }
       }
-      ctx.restore();
     }
+    ctx.restore();
   }
 
   function drawCars(themeObj) {
@@ -4494,7 +4604,7 @@
     invalidateTileSprite(tile.id);
   }
 
-  function drawBiomeWedge(ctx, cx, cy, r, e, biome, rand, time, themeObj, dyn = null) {
+  function drawBiomeWedge(ctx, cx, cy, r, e, biome, rand, time, themeObj, dyn = null, deferredBuildings = null) {
     const v0 = hexVertex(cx, cy, r, e);
     const v1 = hexVertex(cx, cy, r, (e + 1) % 6);
     const mid = { x: (v0.x + v1.x) / 2, y: (v0.y + v1.y) / 2 };
@@ -4664,123 +4774,161 @@
       const hasSmoke = rand() < 0.55;
       const isPowered = !!(dyn && dyn.powered);
       const isDamaged = !!(dyn && dyn.damaged > 0);
-      const winColor = themeObj.windowGlow
-        ? (isPowered ? '#fff099' : '#ffd86b')
-        : (houseXp >= 65 ? '#7ea6c4' : '#5e6d70');
 
-      const hx = bx;
-      const hy = by - 1;
-
-      if (houseXp >= 65) {
-        // LV 3: MODERN HIGH-RISE BUILDING (Gedung Bertingkat / Apartemen Kaca)
-        const bw = 11.4;
-        const bh = 18.5;
-        const topY = hy - bh + 4;
-        ctx.fillStyle = 'rgba(26, 32, 38, 0.28)';
-        ctx.fillRect(hx - bw / 2 + 2.5, topY + 2, bw, bh);
-        // Main concrete & glass tower
-        ctx.fillStyle = isDamaged ? '#9c9288' : '#dde4ea';
-        ctx.fillRect(hx - bw / 2, topY, bw, bh);
-        ctx.fillStyle = isDamaged ? '#7d736a' : '#bcc8d4';
-        ctx.fillRect(hx + 1.4, topY, bw / 2 - 1.4, bh);
-        // Rooftop parapet & antenna
-        ctx.fillStyle = '#6c7c8c';
-        ctx.fillRect(hx - bw / 2 - 0.6, topY - 1.6, bw + 1.2, 2.0);
-        ctx.strokeStyle = '#536270';
-        ctx.lineWidth = 0.9;
-        ctx.beginPath(); ctx.moveTo(hx + 2, topY - 1.6); ctx.lineTo(hx + 2, topY - 6.5); ctx.stroke();
-        if (themeObj.windowGlow || isPowered) {
-          ctx.fillStyle = '#ff6b57';
-          ctx.beginPath(); ctx.arc(hx + 2, topY - 6.8, 1.1, 0, Math.PI * 2); ctx.fill();
-        }
-        // Multi-floor lit windows (4 floors x 2 columns)
-        ctx.fillStyle = themeObj.windowGlow && isPowered ? '#aef2ff' : winColor;
-        for (let fl = 0; fl < 4; fl++) {
-          const wy = topY + 2.2 + fl * 3.8;
-          ctx.fillRect(hx - 3.9, wy, 2.8, 2.2);
-          ctx.fillRect(hx + 1.1, wy, 2.8, 2.2);
-        }
-        if (themeObj.windowGlow && isPowered) {
-          ctx.fillStyle = 'rgba(150, 232, 255, 0.22)';
-          ctx.beginPath(); ctx.arc(hx, topY + bh * 0.5, 9, 0, Math.PI * 2); ctx.fill();
-        }
-      } else if (houseXp >= 30) {
-        // LV 2: 2-STORY TOWNHOUSE / RUKO (Rumah Tingkat)
-        const bw = 10.6;
-        const bh = 12.0;
-        const topY = hy - bh + 4;
-        ctx.fillStyle = 'rgba(38, 30, 22, 0.25)';
-        ctx.fillRect(hx - bw / 2 + 2, topY + 2, bw, bh);
-        ctx.fillStyle = isDamaged ? '#b8a995' : '#f2e4ca';
-        ctx.fillRect(hx - bw / 2, topY, bw, bh);
-        // Cute storefront awning
-        ctx.fillStyle = roofColor;
-        ctx.fillRect(hx - bw / 2 - 0.8, hy - 0.2, bw + 1.6, 2.1);
-        // 2-story windows
-        ctx.fillStyle = winColor;
-        ctx.fillRect(hx - 3.4, topY + 2.2, 2.5, 2.6);
-        ctx.fillRect(hx + 0.9, topY + 2.2, 2.5, 2.6);
-        ctx.fillRect(hx - 1.6, hy + 2.2, 3.2, 2.0);
-        // Sloped tiled roof
-        ctx.fillStyle = roofColor;
-        ctx.beginPath();
-        ctx.moveTo(hx - bw / 2 - 1.5, topY + 0.5);
-        ctx.lineTo(hx - bw / 2 + 1.4, topY - 4.2);
-        ctx.lineTo(hx + bw / 2 - 1.4, topY - 4.2);
-        ctx.lineTo(hx + bw / 2 + 1.5, topY + 0.5);
-        ctx.closePath();
-        ctx.fill();
-        if (themeObj.windowGlow) {
-          ctx.fillStyle = 'rgba(255, 218, 118, 0.28)';
-          ctx.beginPath(); ctx.arc(hx, topY + 6, 7, 0, Math.PI * 2); ctx.fill();
-        }
-      } else {
-        // LV 1: COZY VILLAGE COTTAGE (Rumah Desa)
+      // Draw cobbled ground yard inside hex clip
+      if (houseXp < 30) {
         ctx.fillStyle = 'rgba(154, 130, 100, 0.35)';
         ctx.beginPath();
         ctx.ellipse(bx, by + 1, 9, 5.5, 0, 0, Math.PI * 2);
         ctx.fill();
-
-        const hw = 9.5;
-        const hh = 7.2;
-        ctx.fillStyle = 'rgba(38, 30, 22, 0.24)';
-        ctx.fillRect(hx - hw / 2 + 2, hy - hh / 2 + 2, hw, hh);
-        ctx.fillStyle = isDamaged ? '#b8a995' : '#f5ebd6';
-        ctx.fillRect(hx - hw / 2, hy - hh / 2, hw, hh);
-        ctx.fillStyle = winColor;
-        ctx.fillRect(hx - 1.6, hy - 0.5, 3.2, 3.2);
-        if (themeObj.windowGlow) {
-          ctx.fillStyle = 'rgba(255, 212, 102, 0.35)';
-          ctx.beginPath();
-          ctx.arc(hx, hy + 1, 5.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.fillStyle = roofColor;
-        ctx.beginPath();
-        ctx.moveTo(hx - hw / 2 - 2, hy - hh / 2 + 0.5);
-        ctx.lineTo(hx, hy - hh / 2 - 6);
-        ctx.lineTo(hx + hw / 2 + 2, hy - hh / 2 + 0.5);
-        ctx.closePath();
-        ctx.fill();
-
-        if (hasSmoke) {
-          const t = (time * 0.65 + e + cx * 0.01) % 1;
-          ctx.fillStyle = `rgba(255, 252, 245, ${(1 - t) * 0.55})`;
-          ctx.beginPath();
-          ctx.arc(hx + 3 + Math.sin(t * 5) * 2.5, hy - hh / 2 - 5 - t * 14, 1.5 + t * 2.8, 0, Math.PI * 2);
-          ctx.fill();
-        }
       }
 
-      // Damaged smoke wisp after conflict
-      if (isDamaged) {
-        const dtSmoke = (time * 0.9 + e) % 1;
-        ctx.fillStyle = `rgba(70, 68, 66, ${(1 - dtSmoke) * 0.55})`;
+      const spec = { bx, by, e, cx, roofColor, hasSmoke, houseXp, isPowered, isDamaged };
+      if (deferredBuildings) {
+        deferredBuildings.push(spec);
+      } else {
+        drawSingleVillageBuilding(ctx, spec, time, themeObj);
+      }
+    }
+  }
+
+  function drawSingleVillageBuilding(ctx, b, time, themeObj) {
+    const { bx, by, e, cx, roofColor, hasSmoke, houseXp, isPowered, isDamaged } = b;
+    const winColor = themeObj.windowGlow
+      ? (isPowered ? '#fff099' : '#ffd86b')
+      : (houseXp >= 65 ? '#7ea6c4' : '#5e6d70');
+    const hx = bx;
+    const hy = by - 1;
+
+    if (houseXp >= 65) {
+      // LV 3: MODERN HIGH-RISE BUILDING (Gedung Bertingkat / Apartemen Kaca)
+      const bw = 11.4;
+      const bh = 18.5;
+      const topY = hy - bh + 4;
+      ctx.fillStyle = 'rgba(26, 32, 38, 0.28)';
+      ctx.fillRect(hx - bw / 2 + 2.5, topY + 2, bw, bh);
+      // Main concrete & glass tower
+      ctx.fillStyle = isDamaged ? '#9c9288' : '#dde4ea';
+      ctx.fillRect(hx - bw / 2, topY, bw, bh);
+      ctx.fillStyle = isDamaged ? '#7d736a' : '#bcc8d4';
+      ctx.fillRect(hx + 1.4, topY, bw / 2 - 1.4, bh);
+      // Rooftop parapet & antenna
+      ctx.fillStyle = '#6c7c8c';
+      ctx.fillRect(hx - bw / 2 - 0.6, topY - 1.6, bw + 1.2, 2.0);
+      ctx.strokeStyle = '#536270';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(hx + 2, topY - 1.6); ctx.lineTo(hx + 2, topY - 6.5); ctx.stroke();
+      if (themeObj.windowGlow || isPowered) {
+        ctx.fillStyle = '#ff6b57';
+        ctx.beginPath(); ctx.arc(hx + 2, topY - 6.8, 1.1, 0, Math.PI * 2); ctx.fill();
+      }
+      // Multi-floor lit windows (4 floors x 2 columns)
+      ctx.fillStyle = themeObj.windowGlow && isPowered ? '#aef2ff' : winColor;
+      for (let fl = 0; fl < 4; fl++) {
+        const wy = topY + 2.2 + fl * 3.8;
+        ctx.fillRect(hx - 3.9, wy, 2.8, 2.2);
+        ctx.fillRect(hx + 1.1, wy, 2.8, 2.2);
+      }
+      if (themeObj.windowGlow && isPowered) {
+        ctx.fillStyle = 'rgba(150, 232, 255, 0.22)';
+        ctx.beginPath(); ctx.arc(hx, topY + bh * 0.5, 9, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (houseXp >= 30) {
+      // LV 2: 2-STORY TOWNHOUSE / RUKO (Rumah Tingkat)
+      const bw = 10.6;
+      const bh = 12.0;
+      const topY = hy - bh + 4;
+      ctx.fillStyle = 'rgba(38, 30, 22, 0.25)';
+      ctx.fillRect(hx - bw / 2 + 2, topY + 2, bw, bh);
+      ctx.fillStyle = isDamaged ? '#b8a995' : '#f2e4ca';
+      ctx.fillRect(hx - bw / 2, topY, bw, bh);
+      // Cute storefront awning
+      ctx.fillStyle = roofColor;
+      ctx.fillRect(hx - bw / 2 - 0.8, hy - 0.2, bw + 1.6, 2.1);
+      // 2-story windows
+      ctx.fillStyle = winColor;
+      ctx.fillRect(hx - 3.4, topY + 2.2, 2.5, 2.6);
+      ctx.fillRect(hx + 0.9, topY + 2.2, 2.5, 2.6);
+      ctx.fillRect(hx - 1.6, hy + 2.2, 3.2, 2.0);
+      // Sloped tiled roof
+      ctx.fillStyle = roofColor;
+      ctx.beginPath();
+      ctx.moveTo(hx - bw / 2 - 1.5, topY + 0.5);
+      ctx.lineTo(hx - bw / 2 + 1.4, topY - 4.2);
+      ctx.lineTo(hx + bw / 2 - 1.4, topY - 4.2);
+      ctx.lineTo(hx + bw / 2 + 1.5, topY + 0.5);
+      ctx.closePath();
+      ctx.fill();
+      if (themeObj.windowGlow) {
+        ctx.fillStyle = 'rgba(255, 218, 118, 0.28)';
+        ctx.beginPath(); ctx.arc(hx, topY + 6, 7, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      // LV 1: COZY VILLAGE COTTAGE (Rumah Desa)
+      const hw = 9.5;
+      const hh = 7.2;
+      ctx.fillStyle = 'rgba(38, 30, 22, 0.24)';
+      ctx.fillRect(hx - hw / 2 + 2, hy - hh / 2 + 2, hw, hh);
+      ctx.fillStyle = isDamaged ? '#b8a995' : '#f5ebd6';
+      ctx.fillRect(hx - hw / 2, hy - hh / 2, hw, hh);
+      ctx.fillStyle = winColor;
+      ctx.fillRect(hx - 1.6, hy - 0.5, 3.2, 3.2);
+      if (themeObj.windowGlow) {
+        ctx.fillStyle = 'rgba(255, 212, 102, 0.35)';
         ctx.beginPath();
-        ctx.arc(hx + Math.sin(dtSmoke * 6) * 2, hy - 8 - dtSmoke * 12, 2.2 + dtSmoke * 2.5, 0, Math.PI * 2);
+        ctx.arc(hx, hy + 1, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = roofColor;
+      ctx.beginPath();
+      ctx.moveTo(hx - hw / 2 - 2, hy - hh / 2 + 0.5);
+      ctx.lineTo(hx, hy - hh / 2 - 6);
+      ctx.lineTo(hx + hw / 2 + 2, hy - hh / 2 + 0.5);
+      ctx.closePath();
+      ctx.fill();
+
+      if (hasSmoke) {
+        const t = (time * 0.65 + e + cx * 0.01) % 1;
+        ctx.fillStyle = `rgba(255, 252, 245, ${(1 - t) * 0.55})`;
+        ctx.beginPath();
+        ctx.arc(hx + 3 + Math.sin(t * 5) * 2.5, hy - hh / 2 - 5 - t * 14, 1.5 + t * 2.8, 0, Math.PI * 2);
         ctx.fill();
       }
     }
+
+    // Damaged smoke wisp after conflict
+    if (isDamaged) {
+      const dtSmoke = (time * 0.9 + e) % 1;
+      ctx.fillStyle = `rgba(70, 68, 66, ${(1 - dtSmoke) * 0.55})`;
+      ctx.beginPath();
+      ctx.arc(hx + Math.sin(dtSmoke * 6) * 2, hy - 8 - dtSmoke * 12, 2.2 + dtSmoke * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawRoadsOnTile(ctx, cx, cy, r, roadMask) {
+    if (!roadMask) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(78, 84, 92, 0.85)';
+    ctx.lineWidth = 7.4;
+    ctx.beginPath();
+    for (let e = 0; e < 6; e++) {
+      if (!(roadMask & (1 << e))) continue;
+      const mid = edgeMidpoint(cx, cy, r, e);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(mid.x, mid.y);
+    }
+    ctx.stroke();
+
+    // Dashed lane centerlines
+    ctx.strokeStyle = 'rgba(244, 236, 206, 0.72)';
+    ctx.lineWidth = 1.0;
+    ctx.setLineDash([4, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
   }
 
   function drawRiversOnTile(ctx, cx, cy, r, edges, time, staticOnly = false) {
@@ -5182,8 +5330,9 @@
     const rand = mulberry32(tile.seed || 12345);
     const drawTime = staticOnly ? 0 : time;
     const dyn = isPreview ? null : tile.dyn;
+    const deferredBuildings = [];
     for (let e = 0; e < 6; e++) {
-      drawBiomeWedge(ctx, 0, 0, r, e, tile.edges[e], rand, drawTime, themeObj, dyn);
+      drawBiomeWedge(ctx, 0, 0, r, e, tile.edges[e], rand, drawTime, themeObj, dyn, deferredBuildings);
     }
 
     // Center soft blend dot to prevent sharp pizza-slice center seam
@@ -5195,12 +5344,27 @@
     ctx.arc(0, 0, r * 0.17, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rivers overlay cleanly on top of terrain
+    // Rivers & paved roads sit cleanly on the terrain layer UNDER all 3D buildings!
     drawRiversOnTile(ctx, 0, 0, r, tile.edges, drawTime, staticOnly);
+    if (dyn && dyn.roadMask) {
+      drawRoadsOnTile(ctx, 0, 0, r, dyn.roadMask);
+    }
 
-    ctx.restore(); // end clip
+    ctx.restore(); // end hex clip — 3D buildings & landmarks below never get clipped!
 
-    // 3. Landmark or Civic Structure (School / Power Plant / Faction Flag) on top
+    // 3. Crisp storybook tile outline (drawn before tall buildings so edges don't cut across walls)
+    traceHexPath(ctx, 0, 0, r);
+    ctx.strokeStyle = isPreview ? 'rgba(255, 252, 240, 0.85)' : 'rgba(54, 46, 36, 0.28)';
+    ctx.lineWidth = isPreview ? 2.2 : 1.3;
+    ctx.stroke();
+
+    // 4. Unclipped 3D buildings (sorted back-to-front by Y), Landmarks & Civic Structures
+    if (deferredBuildings.length > 0) {
+      deferredBuildings.sort((a, b) => a.by - b.by);
+      for (const b of deferredBuildings) {
+        drawSingleVillageBuilding(ctx, b, drawTime, themeObj);
+      }
+    }
     if (tile.landmark) {
       drawLandmark(ctx, 0, 0, r, tile.landmark, drawTime, themeObj, staticOnly);
     }
@@ -5208,22 +5372,16 @@
       drawCivicStructures(ctx, 0, 0, tile, themeObj);
     }
 
-    // 4. Crisp storybook tile outline
-    traceHexPath(ctx, 0, 0, r);
-    ctx.strokeStyle = isPreview ? 'rgba(255, 252, 240, 0.85)' : 'rgba(54, 46, 36, 0.28)';
-    ctx.lineWidth = isPreview ? 2.2 : 1.3;
-    ctx.stroke();
-
     ctx.restore();
   }
 
   /* =========================================================================
      OFFSCREEN SPRITE CACHING (Huge speedup for low-spec laptops)
      ========================================================================= */
-  const TILE_SPRITE_W = 132;
-  const TILE_SPRITE_H = 148;
-  const TILE_SPRITE_CX = 66;
-  const TILE_SPRITE_CY = 78;
+  const TILE_SPRITE_W = 136;
+  const TILE_SPRITE_H = 172;
+  const TILE_SPRITE_CX = 68;
+  const TILE_SPRITE_CY = 98;
   const tileSpriteCache = new Map();
   let sortedTilesCache = [];
   let sortedTilesDirty = true;
@@ -6663,16 +6821,6 @@
     setLiteMode(!state.liteMode, true);
   });
 
-  document.getElementById('btnWeather').addEventListener('click', () => {
-    Sound.unlock();
-    cycleWeather();
-  });
-
-  document.getElementById('btnFestival').addEventListener('click', () => {
-    Sound.unlock();
-    launchFestivalLanterns();
-  });
-
   document.getElementById('btnConflict').addEventListener('click', () => {
     Sound.unlock();
     startConflict(true);
@@ -6682,7 +6830,7 @@
     const next = !Sound.isMusicEnabled();
     Sound.setMusicEnabled(next);
     e.currentTarget.classList.toggle('active', next);
-    showToast(next ? '🎵 Musik latar kalimba dinyalakan' : '🎵 Musik latar dimatikan');
+    showToast(next ? '🎵 Musik Celtic Medieval dinyalakan' : '🎵 Musik latar dimatikan');
   });
 
   document.getElementById('btnCloseVillager').addEventListener('click', closeVillagerCard);
