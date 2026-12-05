@@ -3,6 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#73aeb8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lembah Santai">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
 <title>Lembah Santai — Game Bangun Pulau Heksagonal</title>
 <style>
   :root {
@@ -7743,6 +7748,12 @@
   resizeCanvas();
   initAmbientWorld();
   syncThemeWithClock(true);
+
+  // Silent automatic offline caching (fails gracefully if hosting does not support Service Workers)
+  if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  window.addEventListener('offline', () => saveGame());
 
   const hadSave = loadGame();
   if (!hadSave) {
