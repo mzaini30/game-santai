@@ -1201,7 +1201,7 @@
   <div class="top-right">
     <div class="panel toolbar">
       <button class="icon-btn" id="btnLite" title="Mode Ringan (hemat CPU/GPU untuk laptop spek rendah)">⚡ <span class="btn-txt">Ringan</span></button>
-      <button class="icon-btn" id="btnAudio" title="Efek Suara & Hujan">🔊</button>
+      <button class="icon-btn" id="btnAudio" title="Efek Suara">🔊</button>
       <button class="icon-btn" id="btnJournal" title="Buku Catatan Lembah">📖 <span class="btn-txt">Catatan</span></button>
       <button class="icon-btn" id="btnPhoto" title="Simpan Foto Kartu Pos">📷</button>
       <button class="icon-btn" id="btnSettings" title="Pengaturan & Simpan">⚙️</button>
@@ -1724,9 +1724,6 @@
     let ctx = null;
     let masterBus = null;
     let enabled = true;
-    let rainGain = null;
-    let rainNode = null;
-    let rainTarget = 0;
     let unlocked = false;
 
     // Warm D Major Pentatonic for SFX
@@ -1752,11 +1749,7 @@
       }
       unlocked = true;
       if (ctx.state === 'suspended') {
-        ctx.resume().then(() => {
-          if (rainTarget > 0) updateRainAudio(rainTarget);
-        }).catch(() => {});
-      } else {
-        if (rainTarget > 0) updateRainAudio(rainTarget);
+        ctx.resume().catch(() => {});
       }
       return true;
     }
@@ -1785,48 +1778,6 @@
 
       osc.start(t0);
       osc.stop(t0 + duration + 0.04);
-    }
-
-    function updateRainAudio(level) {
-      rainTarget = clamp(level, 0, 1);
-      if (!unlocked || !ctx || !masterBus) return;
-      const targetVol = enabled ? rainTarget * 0.48 : 0;
-      if (targetVol > 0.001 && !rainNode) {
-        // Generate lightweight 2s soft pink-filtered rain noise buffer once
-        const sampleRate = ctx.sampleRate;
-        const len = sampleRate * 2;
-        const buf = ctx.createBuffer(1, len, sampleRate);
-        const data = buf.getChannelData(0);
-        let b0 = 0, b1 = 0, b2 = 0;
-        for (let i = 0; i < len; i++) {
-          const white = Math.random() * 2 - 1;
-          b0 = 0.997 * b0 + white * 0.029;
-          b1 = 0.985 * b1 + white * 0.032;
-          b2 = 0.950 * b2 + white * 0.048;
-          data[i] = (b0 + b1 + b2 + white * 0.08) * 0.65;
-        }
-        rainNode = ctx.createBufferSource();
-        rainNode.buffer = buf;
-        rainNode.loop = true;
-
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.value = 1500;
-
-        rainGain = ctx.createGain();
-        rainGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-
-        rainNode.connect(lp);
-        lp.connect(rainGain);
-        rainGain.connect(masterBus);
-        rainNode.start();
-      }
-      if (rainGain) {
-        const now = ctx.currentTime;
-        rainGain.gain.cancelScheduledValues(now);
-        rainGain.gain.setValueAtTime(rainGain.gain.value, now);
-        rainGain.gain.linearRampToValueAtTime(targetVol, now + 0.6);
-      }
     }
 
     function playWoodClick(pitch = 1) {
@@ -1906,7 +1857,6 @@
 
     function setEnabled(v) {
       enabled = v;
-      updateRainAudio(rainTarget);
     }
 
     function unlock() {
@@ -1916,7 +1866,6 @@
     return {
       isEnabled: () => enabled,
       setEnabled,
-      updateRainAudio,
       unlock,
       playPlace,
       playRotate,
@@ -1986,11 +1935,9 @@
       animalTimer: 8,
     },
     weather: {
-      type: 'cerah',      // 'cerah' | 'gerimis' | 'pelangi'
+      type: 'cerah',      // 'cerah' | 'pelangi'
       timer: 65,
-      rainAlpha: 0,
       rainbowAlpha: 0,
-      drops: [],
     },
     particles: [],
     floatingTexts: [],
@@ -2645,7 +2592,6 @@
   const SKIN_TONES = ['#f5d2b3', '#e8ba93', '#d6a076', '#f2c7a5'];
   const HAIR_COLORS = ['#4a3525', '#2d231d', '#7c5333', '#9e6b3f'];
   const NEIGHBOR_EMOTES = ['💬', '☕', '🎵', '💛'];
-  const UMBRELLA_COLORS = ['#e06d53', '#4b9cd3', '#e8b648', '#6da874', '#c97ba8', '#7d8cc4'];
   const MALE_NAMES = ['Budi', 'Raka', 'Joko', 'Arif', 'Hendra', 'Dimas', 'Slamet', 'Bagas', 'Agus', 'Fajar', 'Darman', 'Galih', 'Bima', 'Bayu', 'Tono', 'Hadi'];
   const FEMALE_NAMES = ['Sari', 'Nisa', 'Dewi', 'Maya', 'Rina', 'Lestari', 'Wati', 'Ayu', 'Tuti', 'Citra', 'Ratna', 'Indah', 'Sinta', 'Laras', 'Nadia', 'Putri'];
 
@@ -2707,11 +2653,6 @@
     'Hore! Aku mau lihat domba dan kelinci main di rumput!',
     'Nanti kalau sudah besar aku mau ikut memancing di sungai!',
     'Main kejar-kejaran di depan rumah seru banget!',
-  ];
-  const RAIN_QUOTES = [
-    'Hujan gerimis begini paling enak sambil minum teh hangat.',
-    'Untung bawa payung! Bau tanah basahnya seger banget.',
-    'Rintik hujannya bikin lembah terasa makin adem.',
   ];
 
   function getWedgeAnchor(tile, e, ratio = 0.56) {
@@ -3003,7 +2944,6 @@
             maritalStatus: 'lajang',
             childrenCount: 0,
             quoteIdx: (seed >>> 5) % 6,
-            umbrellaColor: UMBRELLA_COLORS[(seed >>> 9) % UMBRELLA_COLORS.length],
             tileKey,
             wedge: h.wedge,
             homeX,
@@ -3635,48 +3575,31 @@
   }
 
   /* =========================================================================
-     DYNAMIC COZY WEATHER (Cerah, Gerimis + Payung, Pelangi)
+     DYNAMIC COZY WEATHER (Cerah & Pelangi)
      ========================================================================= */
-  function initWeatherDrops() {
-    state.weather.drops = [];
-    for (let i = 0; i < 68; i++) {
-      state.weather.drops.push({
-        x: Math.random() * 1400,
-        y: Math.random() * 900,
-        len: 9 + Math.random() * 8,
-        speed: 340 + Math.random() * 140,
-      });
-    }
-  }
-
   function setWeather(type, notify = false) {
-    state.weather.type = type;
-    if (type === 'cerah') {
-      state.weather.timer = 55 + Math.random() * 40;
-      Sound.updateRainAudio(0);
-    } else if (type === 'gerimis') {
-      state.weather.timer = 28 + Math.random() * 16;
-      Sound.updateRainAudio(1);
-    } else if (type === 'pelangi') {
-      state.weather.timer = 18 + Math.random() * 10;
-      Sound.updateRainAudio(0);
+    const nextType = type === 'pelangi' ? 'pelangi' : 'cerah';
+    state.weather.type = nextType;
+    if (nextType === 'cerah') {
+      state.weather.timer = 70 + Math.random() * 45;
+    } else {
+      state.weather.timer = 20 + Math.random() * 12;
     }
     const btn = document.getElementById('btnWeather');
     if (btn) {
-      btn.textContent = type === 'gerimis' ? '🌦️' : (type === 'pelangi' ? '🌈' : '☀️');
+      btn.textContent = nextType === 'pelangi' ? '🌈' : '☀️';
     }
     if (notify) {
       const labels = {
         cerah: '☀️ Langit kembali cerah di Lembah Santai',
-        gerimis: '🌦️ Hujan gerimis turun... warga membuka payung',
         pelangi: '🌈 Pelangi lembut muncul di atas lembah!',
       };
-      showToast(labels[type]);
+      showToast(labels[nextType]);
     }
   }
 
   function cycleWeather() {
-    const order = ['cerah', 'gerimis', 'pelangi'];
+    const order = ['cerah', 'pelangi'];
     const next = order[(order.indexOf(state.weather.type) + 1) % order.length];
     setWeather(next, true);
   }
@@ -3685,35 +3608,18 @@
     const w = state.weather;
     w.timer -= dt;
     if (w.timer <= 0) {
-      if (w.type === 'cerah') setWeather('gerimis', false);
-      else if (w.type === 'gerimis') setWeather('pelangi', false);
+      if (w.type === 'cerah') setWeather('pelangi', false);
       else setWeather('cerah', false);
     }
 
-    const targetRain = w.type === 'gerimis' ? 1 : 0;
     const targetRainbow = w.type === 'pelangi' ? 1 : 0;
-    w.rainAlpha = lerp(w.rainAlpha, targetRain, Math.min(1, dt * 1.6));
     w.rainbowAlpha = lerp(w.rainbowAlpha, targetRainbow, Math.min(1, dt * 1.1));
-
-    if (w.rainAlpha > 0.02) {
-      const count = state.liteMode ? 24 : w.drops.length;
-      for (let i = 0; i < count; i++) {
-        const d = w.drops[i];
-        d.x -= d.speed * 0.22 * dt;
-        d.y += d.speed * dt;
-        if (d.y > viewH + 20) {
-          d.y = -20;
-          d.x = Math.random() * (viewW + 160);
-        }
-        if (d.x < -30) d.x = viewW + 40;
-      }
-    }
   }
 
   function drawWeatherAndRainbow() {
     const w = state.weather;
 
-    // Gentle pastel rainbow arc after rain
+    // Gentle pastel rainbow arc
     if (w.rainbowAlpha > 0.015) {
       ctx.save();
       const cx = viewW * 0.5;
@@ -3728,28 +3634,6 @@
         ctx.arc(cx, cy, baseR - i * 6.5, Math.PI * 1.12, Math.PI * 1.88);
         ctx.stroke();
       }
-      ctx.restore();
-    }
-
-    // Soft misty drizzle streaks batched into ONE stroke call
-    if (w.rainAlpha > 0.02) {
-      ctx.save();
-      ctx.fillStyle = `rgba(40, 68, 86, ${w.rainAlpha * 0.09})`;
-      ctx.fillRect(0, 0, viewW, viewH);
-
-      ctx.strokeStyle = state.theme === 'malam'
-        ? `rgba(185, 222, 245, ${w.rainAlpha * 0.34})`
-        : `rgba(240, 250, 255, ${w.rainAlpha * 0.44})`;
-      ctx.lineWidth = 1.25;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      const count = state.liteMode ? 24 : w.drops.length;
-      for (let i = 0; i < count; i++) {
-        const d = w.drops[i];
-        ctx.moveTo(d.x, d.y);
-        ctx.lineTo(d.x - d.len * 0.22, d.y + d.len);
-      }
-      ctx.stroke();
       ctx.restore();
     }
   }
@@ -3839,24 +3723,23 @@
      ========================================================================= */
   function getVillagerActivityLabel(v) {
     const job = VILLAGER_JOBS[v.jobId] || VILLAGER_JOBS.neighbor;
-    const raining = state.weather.type === 'gerimis';
     if (v.isChild) {
-      return `${raining ? '☂️ ' : ''}Bermain riang di sekitar rumah 😄`;
+      return 'Bermain riang di sekitar rumah 😄';
     }
     if (v.state === 'gathering') {
-      return `${raining ? '☂️ ' : ''}Sedang ngumpul & ngopi bareng tetangga ☕`;
+      return 'Sedang ngumpul & ngopi bareng tetangga ☕';
     }
     if (v.state === 'herding') {
       return '🏃 Mengejar domba yang kabur dari padang rumput!';
     }
     if (v.state === 'working') {
-      return `${raining ? '☂️ ' : ''}Sedang ${job.verb}`;
+      return `Sedang ${job.verb}`;
     }
     if (v.state === 'walking_to_work') {
-      return `${raining ? '☂️ ' : ''}Berjalan menuju lokasi kerja`;
+      return 'Berjalan menuju lokasi kerja';
     }
     if (v.state === 'walking_home') {
-      return `${raining ? '☂️ ' : ''}Pulang membawa hasil ${job.carryIcon}`;
+      return `Pulang membawa hasil ${job.carryIcon}`;
     }
     return 'Beristirahat santai di beranda rumah';
   }
@@ -3897,7 +3780,7 @@
       ? CHILD_QUOTES
       : (v.state === 'gathering'
         ? GATHER_QUOTES
-        : (state.weather.type === 'gerimis' ? RAIN_QUOTES : (JOB_QUOTES[v.jobId] || JOB_QUOTES.neighbor)));
+        : (JOB_QUOTES[v.jobId] || JOB_QUOTES.neighbor));
     document.getElementById('vcQuote').textContent = `"${pool[v.quoteIdx % pool.length]}"`;
 
     const followBtn = document.getElementById('btnFollowVillager');
@@ -4088,7 +3971,6 @@
             maritalStatus: 'lajang',
             childrenCount: 0,
             quoteIdx: cSeed % 6,
-            umbrellaColor: UMBRELLA_COLORS[cSeed % UMBRELLA_COLORS.length],
             tileKey: parentA.tileKey,
             wedge: parentA.wedge,
             homeX: parentA.homeX + (Math.random() - 0.5) * 4,
@@ -5503,26 +5385,6 @@
         ctx.fillRect(mx - 0.9, my - 0.9, 1.8, 0.7);
       }
 
-      // Cute colorful umbrella when it's raining outside!
-      if (state.weather.rainAlpha > 0.32 && v.state !== 'at_home') {
-        const ux = vx + v.facing * 0.8;
-        const uy = bodyY - 12.6;
-        ctx.strokeStyle = '#5a4332';
-        ctx.lineWidth = 0.85;
-        ctx.beginPath();
-        ctx.moveTo(ux + v.facing * 1.2, bodyY - 4.2);
-        ctx.lineTo(ux, uy);
-        ctx.stroke();
-        ctx.fillStyle = v.umbrellaColor || '#e06d53';
-        ctx.beginPath();
-        ctx.arc(ux, uy + 1.8, 5.2, Math.PI, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(32, 24, 20, 0.35)';
-        ctx.lineWidth = 0.6;
-        ctx.stroke();
-      }
-
       // Brief floating micro-emote bubble
       if (v.emote) {
         const a = clamp(v.emote.life / Math.min(0.45, v.emote.maxLife), 0, 1);
@@ -6482,7 +6344,6 @@
   } catch (_) {}
   resizeCanvas();
   initAmbientWorld();
-  initWeatherDrops();
   syncThemeWithClock(true);
 
   const hadSave = loadGame();
