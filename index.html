@@ -1143,7 +1143,6 @@
   <div class="top-right">
     <div class="panel toolbar">
       <button class="icon-btn" id="btnLite" title="Mode Ringan (hemat CPU/GPU untuk laptop spek rendah)">⚡ <span class="btn-txt">Ringan</span></button>
-      <button class="icon-btn active" id="btnMusic" title="Musik Latar Celtic Medieval">🎵</button>
       <button class="icon-btn" id="btnAudio" title="Efek Suara & Hujan">🔊</button>
       <button class="icon-btn" id="btnJournal" title="Buku Catatan Lembah">📖 <span class="btn-txt">Catatan</span></button>
       <button class="icon-btn" id="btnPhoto" title="Simpan Foto Kartu Pos">📷</button>
@@ -1667,51 +1666,20 @@
     let ctx = null;
     let masterBus = null;
     let enabled = true;
-    let musicEnabled = true;
-    let musicTimer = null;
     let rainGain = null;
     let rainNode = null;
     let rainTarget = 0;
     let unlocked = false;
-    let musicStep = 0;
 
-    // Warm D Major Pentatonic for SFX + D Dorian Celtic Medieval scale for BGM
+    // Warm D Major Pentatonic for SFX
     const SCALE = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00, 987.77];
-
-    // D Dorian / Celtic Folk note table (Hz)
-    const N = {
-      G2: 98.00, A2: 110.00, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
-      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
-      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00,
-    };
-
-    // 6/8 Celtic Medieval Mondstadt-inspired 8-bar progression (48 eighth-note beats)
-    // Section A: Dm -> C -> G -> Am | Section B: F -> C -> G -> Dm
-    const CELTIC_BARS = [
-      // Bar 0: Dm (D Dorian home)
-      { bass: [N.D3, N.A3], arp: [N.D4, N.A4, N.D5, N.F4, N.A4, N.D5], mel: [N.A4, null, N.C5, N.D5, null, N.E5], grace: [N.G4, null, null, N.C5, null, null] },
-      // Bar 1: C major
-      { bass: [N.C3, N.G3], arp: [N.C4, N.G4, N.C5, N.E4, N.G4, N.C5], mel: [N.C5, null, N.G4, N.A4, null, N.G4], grace: [N.B4, null, null, null, null, null] },
-      // Bar 2: G major (Dorian bright B natural!)
-      { bass: [N.G2, N.D3], arp: [N.G3, N.D4, N.G4, N.B3, N.D4, N.G4], mel: [N.B4, null, N.A4, N.G4, null, N.E4], grace: [N.A4, null, null, null, null, null] },
-      // Bar 3: Am -> cadence
-      { bass: [N.A2, N.E3], arp: [N.A3, N.E4, N.A4, N.C4, N.E4, N.A4], mel: [N.A4, null, null, N.G4, N.F4, N.E4], grace: [null, null, null, null, null, null] },
-      // Bar 4: F major (soaring pastoral lift)
-      { bass: [N.F3, N.C4], arp: [N.F4, N.C5, N.F5, N.A4, N.C5, N.A4], mel: [N.F5, null, N.E5, N.D5, null, N.C5], grace: [N.E5, null, null, null, null, null] },
-      // Bar 5: C major
-      { bass: [N.C3, N.G3], arp: [N.C4, N.G4, N.C5, N.E4, N.G4, N.E4], mel: [N.E5, null, N.D5, N.C5, null, N.A4], grace: [N.D5, null, null, null, null, null] },
-      // Bar 6: G major (Dorian resolution)
-      { bass: [N.G2, N.D3], arp: [N.G3, N.D4, N.B4, N.G4, N.D4, N.B4], mel: [N.B4, null, N.C5, N.D5, null, N.B4], grace: [N.A4, null, null, N.C5, null, null] },
-      // Bar 7: Dm warm home resolve
-      { bass: [N.D3, N.A3], arp: [N.D4, N.A4, N.D5, N.F4, N.A4, N.D4], mel: [N.D5, null, null, N.A4, null, null], grace: [N.C5, null, null, null, null, null] },
-    ];
 
     function init() {
       if (!ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return false;
         ctx = new AudioCtx();
-        // Master boost + soft limiter so all sounds hit maximum clean loudness on laptop speakers
+        // Master boost + soft limiter so all SFX hit maximum clean loudness on laptop speakers
         const comp = ctx.createDynamicsCompressor();
         comp.threshold.value = -10;
         comp.knee.value = 12;
@@ -1724,22 +1692,19 @@
         comp.connect(ctx.destination);
         masterBus = boost;
       }
-      const wasUnlocked = unlocked;
       unlocked = true;
       if (ctx.state === 'suspended') {
         ctx.resume().then(() => {
-          if (musicEnabled && !musicTimer) playNextMusicBeat();
           if (rainTarget > 0) updateRainAudio(rainTarget);
         }).catch(() => {});
       } else {
-        if (!wasUnlocked && musicEnabled && !musicTimer) playNextMusicBeat();
         if (rainTarget > 0) updateRainAudio(rainTarget);
       }
       return true;
     }
 
-    function playTone(freq, delay = 0, duration = 0.5, vol = 0.55, type = 'triangle', ignoreSfxToggle = false) {
-      if ((!ignoreSfxToggle && !enabled) || !init() || !masterBus) return;
+    function playTone(freq, delay = 0, duration = 0.5, vol = 0.55, type = 'triangle') {
+      if (!enabled || !init() || !masterBus) return;
       const t0 = ctx.currentTime + delay;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -1762,150 +1727,6 @@
 
       osc.start(t0);
       osc.stop(t0 + duration + 0.04);
-    }
-
-    // 1. Plucked Celtic Harp / Medieval Lute string
-    function playHarpNote(freq, vol = 0.34, duration = 1.15) {
-      if (!ctx || !masterBus) return;
-      const t0 = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const overtone = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, t0);
-      overtone.type = 'sine';
-      overtone.frequency.setValueAtTime(freq * 2, t0);
-
-      const ovGain = ctx.createGain();
-      ovGain.gain.setValueAtTime(0.26, t0);
-
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(3600, t0);
-      filter.frequency.exponentialRampToValueAtTime(720, t0 + duration);
-
-      gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.linearRampToValueAtTime(vol, t0 + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-
-      osc.connect(filter);
-      overtone.connect(ovGain);
-      ovGain.connect(filter);
-      filter.connect(gain);
-      gain.connect(masterBus);
-
-      osc.start(t0);
-      overtone.start(t0);
-      osc.stop(t0 + duration + 0.04);
-      overtone.stop(t0 + duration + 0.04);
-    }
-
-    // 2. Pastoral Celtic Tin Whistle / Flute with vibrato & grace-note ornament
-    function playFluteNote(freq, duration = 0.85, vol = 0.36, graceFreq = null) {
-      if (!ctx || !masterBus) return;
-      const t0 = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      if (graceFreq) {
-        osc.frequency.setValueAtTime(graceFreq, t0);
-        osc.frequency.setValueAtTime(freq, t0 + 0.055);
-      } else {
-        osc.frequency.setValueAtTime(freq, t0);
-      }
-
-      // Gentle expressive flute vibrato
-      lfo.type = 'sine';
-      lfo.frequency.setValueAtTime(5.3, t0);
-      lfoGain.gain.setValueAtTime(0, t0);
-      lfoGain.gain.linearRampToValueAtTime(freq * 0.009, t0 + 0.22);
-      lfo.connect(lfoGain);
-      lfoGain.connect(osc.frequency);
-
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(2400, t0);
-
-      gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.linearRampToValueAtTime(vol, t0 + 0.075);
-      gain.gain.setValueAtTime(vol * 0.85, t0 + Math.max(0.12, duration * 0.68));
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(masterBus);
-
-      osc.start(t0);
-      lfo.start(t0);
-      osc.stop(t0 + duration + 0.05);
-      lfo.stop(t0 + duration + 0.05);
-    }
-
-    // 3. Warm Bowed Cello / Medieval Drone fifth
-    function playDroneChord(rootFreq, fifthFreq, duration = 1.95, vol = 0.24) {
-      if (!ctx || !masterBus) return;
-      const t0 = ctx.currentTime;
-      const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(620, t0);
-
-      gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.linearRampToValueAtTime(vol, t0 + 0.24);
-      gain.gain.setValueAtTime(vol * 0.8, t0 + duration * 0.72);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-
-      filter.connect(gain);
-      gain.connect(masterBus);
-
-      for (const f of [rootFreq, fifthFreq]) {
-        const osc = ctx.createOscillator();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(f, t0);
-        osc.connect(filter);
-        osc.start(t0);
-        osc.stop(t0 + duration + 0.05);
-      }
-    }
-
-    function playNextMusicBeat() {
-      clearTimeout(musicTimer);
-      musicTimer = null;
-      if (!musicEnabled || !unlocked) return;
-
-      if (ctx && ctx.state === 'running' && !document.hidden) {
-        const totalBeats = CELTIC_BARS.length * 6;
-        const pos = musicStep % totalBeats;
-        const barIdx = Math.floor(pos / 6);
-        const sub = pos % 6;
-        const bar = CELTIC_BARS[barIdx];
-
-        // Warm cello drone on bar downbeat
-        if (sub === 0) {
-          playDroneChord(bar.bass[0], bar.bass[1], 1.95, 0.22);
-        }
-
-        // Rolling 6/8 Celtic harp arpeggio (accent on beat 0 & 3)
-        const arpVol = (sub === 0 || sub === 3) ? 0.36 : 0.24;
-        playHarpNote(bar.arp[sub], arpVol, sub === 0 ? 1.35 : 0.95);
-
-        // Lyrical Celtic whistle/flute melody (alternates phrase density gently across cycles)
-        const melFreq = bar.mel[sub];
-        if (melFreq) {
-          const isLong = (sub + 1 < 6 && bar.mel[sub + 1] === null);
-          const dur = isLong ? 0.92 : 0.44;
-          playFluteNote(melFreq, dur, 0.35, bar.grace[sub]);
-        }
-
-        musicStep++;
-      }
-
-      // Relaxed 6/8 Celtic ballad tempo (~325ms per eighth note)
-      musicTimer = setTimeout(playNextMusicBeat, 325);
     }
 
     function updateRainAudio(level) {
@@ -2030,26 +1851,13 @@
       updateRainAudio(rainTarget);
     }
 
-    function setMusicEnabled(v) {
-      musicEnabled = v;
-      if (musicEnabled) {
-        init();
-        if (!musicTimer) playNextMusicBeat();
-      } else {
-        clearTimeout(musicTimer);
-        musicTimer = null;
-      }
-    }
-
     function unlock() {
       init();
     }
 
     return {
       isEnabled: () => enabled,
-      isMusicEnabled: () => musicEnabled,
       setEnabled,
-      setMusicEnabled,
       updateRainAudio,
       unlock,
       playPlace,
@@ -2057,8 +1865,6 @@
       playQuestComplete,
       playLanternPop,
       playUndo,
-      playBuildUp,
-      playClash,
     };
   })();
 
@@ -6366,13 +6172,6 @@
      ========================================================================= */
   document.getElementById('btnLite').addEventListener('click', () => {
     setLiteMode(!state.liteMode, true);
-  });
-
-  document.getElementById('btnMusic').addEventListener('click', (e) => {
-    const next = !Sound.isMusicEnabled();
-    Sound.setMusicEnabled(next);
-    e.currentTarget.classList.toggle('active', next);
-    showToast(next ? '🎵 Musik Celtic Medieval dinyalakan' : '🎵 Musik latar dimatikan');
   });
 
   document.getElementById('btnCloseVillager').addEventListener('click', closeVillagerCard);
