@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lembah-santai-offline-v8';
+const CACHE_NAME = 'lembah-santai-offline-v7';
 const PRECACHE_URLS = [
   './',
   './index.html',
