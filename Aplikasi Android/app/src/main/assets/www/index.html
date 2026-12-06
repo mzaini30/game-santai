@@ -1756,7 +1756,6 @@
       <button class="btn-pill" id="btnSwitchMode">🔄 Ganti Mode Permainan</button>
       <button class="btn-pill android-only" id="btnSettingsAudio">🔊 Musik & Suara: Nyala</button>
       <button class="btn-pill android-only" id="btnSettingsReward">🎁 Bonus Hadiah (Iklan)</button>
-      <button class="btn-pill android-only" id="btnSettingsNative">📰 Info Sponsor Lembah</button>
       <button class="btn-pill" id="btnExportSave">💾 Unduh Simpanan (.json)</button>
       <button class="btn-pill" id="btnImportSave">📂 Muat Simpanan (.json)</button>
       <input type="file" id="importFileInput" accept=".json" style="display:none">
@@ -2151,12 +2150,12 @@
     // Warm D Major Pentatonic for SFX & Kalimba BGM
     const SCALE = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00, 987.77];
 
-    // Gentle 4-chord cozy progression (Dmaj7 -> Gmaj7 -> Bm7 -> Asus4)
+    // Gentle 4-chord cozy kalimba arpeggios (Dmaj7 -> Gmaj7 -> Bm7 -> Asus4)
     const CHORDS = [
-      { pad: [146.83, 220.00, 277.18, 369.99], arp: [293.66, 369.99, 440.00, 587.33, 659.25, 739.99] },
-      { pad: [196.00, 246.94, 293.66, 369.99], arp: [293.66, 329.63, 369.99, 493.88, 587.33, 739.99] },
-      { pad: [123.47, 220.00, 293.66, 369.99], arp: [293.66, 369.99, 440.00, 493.88, 587.33, 659.25] },
-      { pad: [110.00, 220.00, 293.66, 329.63], arp: [293.66, 329.63, 440.00, 493.88, 587.33, 659.25] },
+      { bass: 146.83, arp: [293.66, 369.99, 440.00, 587.33, 659.25, 739.99] },
+      { bass: 196.00, arp: [293.66, 329.63, 369.99, 493.88, 587.33, 739.99] },
+      { bass: 123.47, arp: [293.66, 369.99, 440.00, 493.88, 587.33, 659.25] },
+      { bass: 110.00, arp: [293.66, 329.63, 440.00, 493.88, 587.33, 659.25] },
     ];
     const MELODY_PATTERN = [0, 3, 4, 2, 5, 3, 1, 4, 0, 2, 5, 3, 4, 1, 2, 0];
 
@@ -2177,18 +2176,18 @@
         comp.connect(ctx.destination);
         masterBus = boost;
 
-        // Dedicated cozy BGM bus with warm lowpass + dreamy valley echo
+        // Dedicated cozy Kalimba BGM bus with warm lowpass + soft valley echo
         const bGain = ctx.createGain();
-        bGain.gain.value = enabled && !paused ? 0.34 : 0.0001;
+        bGain.gain.value = enabled && !paused ? 0.36 : 0.0001;
         const bFilter = ctx.createBiquadFilter();
         bFilter.type = 'lowpass';
-        bFilter.frequency.value = 1950;
+        bFilter.frequency.value = 2100;
         const delay = ctx.createDelay(1.0);
         delay.delayTime.value = 0.38;
         const fb = ctx.createGain();
-        fb.gain.value = 0.24;
+        fb.gain.value = 0.22;
         const wet = ctx.createGain();
-        wet.gain.value = 0.28;
+        wet.gain.value = 0.26;
 
         bGain.connect(bFilter);
         bFilter.connect(masterBus);
@@ -2209,56 +2208,37 @@
       return true;
     }
 
-    function playBgmPad(freqs, duration = 5.4) {
-      if (!enabled || paused || !ctx || !bgmBus || ctx.state !== 'running') return;
-      const t0 = ctx.currentTime + 0.03;
-      freqs.forEach((f, idx) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = idx === 0 ? 'sine' : 'triangle';
-        osc.frequency.setValueAtTime(f + (idx % 2 === 0 ? 0.35 : -0.35), t0);
-        const peak = idx === 0 ? 0.11 : 0.055;
-        g.gain.setValueAtTime(0.0001, t0);
-        g.gain.linearRampToValueAtTime(peak, t0 + 1.35);
-        g.gain.linearRampToValueAtTime(peak * 0.72, t0 + duration - 1.5);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-        osc.connect(g);
-        g.connect(bgmBus);
-        osc.start(t0);
-        osc.stop(t0 + duration + 0.08);
-      });
-    }
-
-    function playBgmKalimba(freq, delay = 0, vol = 0.22) {
+    function playBgmKalimba(freq, delay = 0, vol = 0.24, decay = 1.35) {
       if (!enabled || paused || !ctx || !bgmBus || ctx.state !== 'running') return;
       const t0 = ctx.currentTime + delay;
       const osc = ctx.createOscillator();
-      const overtone = ctx.createOscillator();
+      const harmonic = ctx.createOscillator();
       const g = ctx.createGain();
-      const og = ctx.createGain();
+      const hg = ctx.createGain();
 
+      // Pure warm acoustic kalimba pluck (no sustained buzzy/droning pad)
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, t0);
-      overtone.type = 'triangle';
-      overtone.frequency.setValueAtTime(freq * 2, t0);
+      harmonic.type = 'sine';
+      harmonic.frequency.setValueAtTime(freq * 2, t0);
 
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(vol, t0 + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.45);
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
 
-      og.gain.setValueAtTime(0.0001, t0);
-      og.gain.linearRampToValueAtTime(vol * 0.18, t0 + 0.01);
-      og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+      hg.gain.setValueAtTime(0.0001, t0);
+      hg.gain.linearRampToValueAtTime(vol * 0.16, t0 + 0.008);
+      hg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
 
       osc.connect(g);
-      overtone.connect(og);
-      og.connect(g);
+      harmonic.connect(hg);
+      hg.connect(g);
       g.connect(bgmBus);
 
       osc.start(t0);
-      overtone.start(t0);
-      osc.stop(t0 + 1.5);
-      overtone.stop(t0 + 0.4);
+      harmonic.start(t0);
+      osc.stop(t0 + decay + 0.05);
+      harmonic.stop(t0 + 0.28);
     }
 
     function scheduleNextBgmBeat() {
@@ -2268,34 +2248,38 @@
         const beatInBar = bgmStep % 4;
         const chord = CHORDS[chordIdx];
 
-        if (beatInBar === 0) {
-          playBgmPad(chord.pad, 5.8);
-        }
-
         const patIdx = MELODY_PATTERN[bgmStep % MELODY_PATTERN.length];
         const noteFreq = chord.arp[patIdx % chord.arp.length];
         const isNight = typeof state !== 'undefined' && state.theme === 'malam';
         const octMult = isNight ? 0.5 : 1;
-        playBgmKalimba(noteFreq * octMult, 0.04, 0.21);
 
+        // Soft bass kalimba pluck on beat 0 of each bar (clean pluck, zero buzz)
+        if (beatInBar === 0) {
+          playBgmKalimba(chord.bass * (isNight ? 1 : 1), 0.0, 0.16, 1.55);
+        }
+
+        // Main kalimba melody pluck
+        playBgmKalimba(noteFreq * octMult, 0.04, 0.23, 1.35);
+
+        // Gentle echo-like second kalimba pluck on upbeats
         if (beatInBar === 1 || beatInBar === 3) {
           const graceIdx = (patIdx + 2) % chord.arp.length;
-          playBgmKalimba(chord.arp[graceIdx] * octMult, 0.62, 0.13);
+          playBgmKalimba(chord.arp[graceIdx] * octMult, 0.58, 0.15, 1.1);
         }
 
         bgmStep++;
       }
-      bgmTimer = setTimeout(scheduleNextBgmBeat, 1320);
+      bgmTimer = setTimeout(scheduleNextBgmBeat, 1180);
     }
 
     function startBgmLoop() {
       if (bgmTimer) return;
-      bgmTimer = setTimeout(scheduleNextBgmBeat, 260);
+      bgmTimer = setTimeout(scheduleNextBgmBeat, 240);
     }
 
     function syncBgmGain() {
       if (!ctx || !bgmBus) return;
-      const target = enabled && !paused ? 0.34 : 0.0001;
+      const target = enabled && !paused ? 0.36 : 0.0001;
       const now = ctx.currentTime;
       bgmBus.gain.cancelScheduledValues(now);
       bgmBus.gain.setTargetAtTime(target, now, 0.12);
@@ -9678,10 +9662,6 @@
     document.getElementById('btnSettingsReward')?.addEventListener('click', () => {
       closeModal('settingsModal');
       triggerRewarded('bonus');
-    });
-    document.getElementById('btnSettingsNative')?.addEventListener('click', () => {
-      closeModal('settingsModal');
-      triggerNativeAd();
     });
     document.getElementById('btnFinishRewardTiles')?.addEventListener('click', () => triggerRewarded('extra_tiles'));
 
