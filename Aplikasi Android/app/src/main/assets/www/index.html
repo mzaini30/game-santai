@@ -1369,16 +1369,17 @@
     background: var(--btn-bg);
     color: var(--ink);
     border-radius: 99px;
-    height: 34px;
-    padding: 0 11px;
+    height: 32px;
+    padding: 0 9px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
     font-family: var(--font-ui);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 800;
     cursor: pointer;
+    white-space: nowrap;
     box-shadow: 0 3px 10px rgba(24, 34, 30, 0.12);
     transition: transform 0.12s ease, border-color 0.15s ease;
   }
@@ -1753,6 +1754,7 @@
 
     <div class="action-row" style="margin-top:8px;">
       <button class="btn-pill" id="btnSwitchMode">🔄 Ganti Mode Permainan</button>
+      <button class="btn-pill android-only" id="btnSettingsAudio">🔊 Musik & Suara: Nyala</button>
       <button class="btn-pill android-only" id="btnSettingsReward">🎁 Bonus Hadiah (Iklan)</button>
       <button class="btn-pill android-only" id="btnSettingsNative">📰 Info Sponsor Lembah</button>
       <button class="btn-pill" id="btnExportSave">💾 Unduh Simpanan (.json)</button>
@@ -2138,18 +2140,31 @@
   const Sound = (() => {
     let ctx = null;
     let masterBus = null;
+    let bgmBus = null;
+    let bgmDelay = null;
     let enabled = true;
+    let paused = false;
     let unlocked = false;
+    let bgmTimer = null;
+    let bgmStep = 0;
 
-    // Warm D Major Pentatonic for SFX
+    // Warm D Major Pentatonic for SFX & Kalimba BGM
     const SCALE = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00, 987.77];
+
+    // Gentle 4-chord cozy progression (Dmaj7 -> Gmaj7 -> Bm7 -> Asus4)
+    const CHORDS = [
+      { pad: [146.83, 220.00, 277.18, 369.99], arp: [293.66, 369.99, 440.00, 587.33, 659.25, 739.99] },
+      { pad: [196.00, 246.94, 293.66, 369.99], arp: [293.66, 329.63, 369.99, 493.88, 587.33, 739.99] },
+      { pad: [123.47, 220.00, 293.66, 369.99], arp: [293.66, 369.99, 440.00, 493.88, 587.33, 659.25] },
+      { pad: [110.00, 220.00, 293.66, 329.63], arp: [293.66, 329.63, 440.00, 493.88, 587.33, 659.25] },
+    ];
+    const MELODY_PATTERN = [0, 3, 4, 2, 5, 3, 1, 4, 0, 2, 5, 3, 4, 1, 2, 0];
 
     function init() {
       if (!ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return false;
         ctx = new AudioCtx();
-        // Master boost + soft limiter so all SFX hit maximum clean loudness on laptop speakers
         const comp = ctx.createDynamicsCompressor();
         comp.threshold.value = -10;
         comp.knee.value = 12;
@@ -2161,12 +2176,129 @@
         boost.connect(comp);
         comp.connect(ctx.destination);
         masterBus = boost;
+
+        // Dedicated cozy BGM bus with warm lowpass + dreamy valley echo
+        const bGain = ctx.createGain();
+        bGain.gain.value = enabled && !paused ? 0.34 : 0.0001;
+        const bFilter = ctx.createBiquadFilter();
+        bFilter.type = 'lowpass';
+        bFilter.frequency.value = 1950;
+        const delay = ctx.createDelay(1.0);
+        delay.delayTime.value = 0.38;
+        const fb = ctx.createGain();
+        fb.gain.value = 0.24;
+        const wet = ctx.createGain();
+        wet.gain.value = 0.28;
+
+        bGain.connect(bFilter);
+        bFilter.connect(masterBus);
+        bFilter.connect(delay);
+        delay.connect(fb);
+        fb.connect(delay);
+        delay.connect(wet);
+        wet.connect(masterBus);
+
+        bgmBus = bGain;
+        bgmDelay = delay;
       }
       unlocked = true;
-      if (ctx.state === 'suspended') {
+      if (ctx.state === 'suspended' && !paused) {
         ctx.resume().catch(() => {});
       }
+      startBgmLoop();
       return true;
+    }
+
+    function playBgmPad(freqs, duration = 5.4) {
+      if (!enabled || paused || !ctx || !bgmBus || ctx.state !== 'running') return;
+      const t0 = ctx.currentTime + 0.03;
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(f + (idx % 2 === 0 ? 0.35 : -0.35), t0);
+        const peak = idx === 0 ? 0.11 : 0.055;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(peak, t0 + 1.35);
+        g.gain.linearRampToValueAtTime(peak * 0.72, t0 + duration - 1.5);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+        osc.connect(g);
+        g.connect(bgmBus);
+        osc.start(t0);
+        osc.stop(t0 + duration + 0.08);
+      });
+    }
+
+    function playBgmKalimba(freq, delay = 0, vol = 0.22) {
+      if (!enabled || paused || !ctx || !bgmBus || ctx.state !== 'running') return;
+      const t0 = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const g = ctx.createGain();
+      const og = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      overtone.type = 'triangle';
+      overtone.frequency.setValueAtTime(freq * 2, t0);
+
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.45);
+
+      og.gain.setValueAtTime(0.0001, t0);
+      og.gain.linearRampToValueAtTime(vol * 0.18, t0 + 0.01);
+      og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+
+      osc.connect(g);
+      overtone.connect(og);
+      og.connect(g);
+      g.connect(bgmBus);
+
+      osc.start(t0);
+      overtone.start(t0);
+      osc.stop(t0 + 1.5);
+      overtone.stop(t0 + 0.4);
+    }
+
+    function scheduleNextBgmBeat() {
+      if (!bgmTimer) return;
+      if (enabled && !paused && ctx && ctx.state === 'running') {
+        const chordIdx = Math.floor(bgmStep / 4) % CHORDS.length;
+        const beatInBar = bgmStep % 4;
+        const chord = CHORDS[chordIdx];
+
+        if (beatInBar === 0) {
+          playBgmPad(chord.pad, 5.8);
+        }
+
+        const patIdx = MELODY_PATTERN[bgmStep % MELODY_PATTERN.length];
+        const noteFreq = chord.arp[patIdx % chord.arp.length];
+        const isNight = typeof state !== 'undefined' && state.theme === 'malam';
+        const octMult = isNight ? 0.5 : 1;
+        playBgmKalimba(noteFreq * octMult, 0.04, 0.21);
+
+        if (beatInBar === 1 || beatInBar === 3) {
+          const graceIdx = (patIdx + 2) % chord.arp.length;
+          playBgmKalimba(chord.arp[graceIdx] * octMult, 0.62, 0.13);
+        }
+
+        bgmStep++;
+      }
+      bgmTimer = setTimeout(scheduleNextBgmBeat, 1320);
+    }
+
+    function startBgmLoop() {
+      if (bgmTimer) return;
+      bgmTimer = setTimeout(scheduleNextBgmBeat, 260);
+    }
+
+    function syncBgmGain() {
+      if (!ctx || !bgmBus) return;
+      const target = enabled && !paused ? 0.34 : 0.0001;
+      const now = ctx.currentTime;
+      bgmBus.gain.cancelScheduledValues(now);
+      bgmBus.gain.setTargetAtTime(target, now, 0.12);
     }
 
     function playTone(freq, delay = 0, duration = 0.5, vol = 0.55, type = 'triangle') {
@@ -2271,16 +2403,32 @@
     }
 
     function setEnabled(v) {
-      enabled = v;
+      enabled = !!v;
+      if (enabled && unlocked) init();
+      syncBgmGain();
+    }
+
+    function setPaused(p) {
+      paused = !!p;
+      if (!ctx) return;
+      if (paused) {
+        syncBgmGain();
+        if (ctx.state === 'running') ctx.suspend().catch(() => {});
+      } else {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        syncBgmGain();
+      }
     }
 
     function unlock() {
       init();
+      syncBgmGain();
     }
 
     return {
       isEnabled: () => enabled,
       setEnabled,
+      setPaused,
       unlock,
       playPlace,
       playRotate,
@@ -2289,6 +2437,11 @@
       playUndo,
     };
   })();
+
+  document.addEventListener('visibilitychange', () => {
+    Sound.setPaused(document.hidden);
+  });
+  window.SoundPause = (p) => Sound.setPaused(p);
 
   /* =========================================================================
      GAME STATE
@@ -8969,9 +9122,16 @@
     sctx.textBaseline = 'middle';
     sctx.fillText(text, pad + 14, viewH - pad - 20);
 
+    const fileName = `game-santai-${state.tiles.size}-petak.png`;
+    const dataUrl = snap.toDataURL('image/png');
+    if (window.AndroidAds && typeof window.AndroidAds.savePostcardImage === 'function') {
+      const b64 = dataUrl.split(',')[1] || '';
+      window.AndroidAds.savePostcardImage(fileName, b64);
+      return;
+    }
     const a = document.createElement('a');
-    a.download = `lembah-santai-${state.tiles.size}-petak.png`;
-    a.href = snap.toDataURL('image/png');
+    a.download = fileName;
+    a.href = dataUrl;
     a.click();
     showToast('📷 Kartu pos lembahmu berhasil disimpan!');
   }
@@ -9385,16 +9545,46 @@
   });
 
   document.getElementById('btnExportSave').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(serializeState(), null, 2)], { type: 'application/json' });
+    const jsonText = JSON.stringify(serializeState(), null, 2);
+    const fileName = `game-santai-save-${state.tiles.size}petak.json`;
+    if (window.AndroidAds && typeof window.AndroidAds.exportSaveFile === 'function') {
+      window.AndroidAds.exportSaveFile(fileName, jsonText);
+      return;
+    }
+    const blob = new Blob([jsonText], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `lembah-santai-save-${state.tiles.size}petak.json`;
+    a.download = fileName;
     a.click();
     showToast('💾 File simpanan berhasil diunduh');
   });
 
   const importInput = document.getElementById('importFileInput');
-  document.getElementById('btnImportSave').addEventListener('click', () => importInput.click());
+  document.getElementById('btnImportSave').addEventListener('click', () => {
+    if (window.AndroidAds && typeof window.AndroidAds.importSaveFile === 'function') {
+      window.AndroidAds.importSaveFile();
+      return;
+    }
+    importInput.click();
+  });
+  window.onAndroidSaveImported = (base64Str) => {
+    try {
+      const bin = atob(base64Str);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const text = new TextDecoder('utf-8').decode(bytes);
+      const parsed = JSON.parse(text);
+      if (applySerializedState(parsed)) {
+        saveGame();
+        closeModal('settingsModal');
+        showToast('📂 Dunia berhasil dimuat kembali!', 3);
+      } else {
+        showToast('⚠️ File simpanan tidak valid', 2);
+      }
+    } catch (_) {
+      showToast('⚠️ Gagal membaca file simpanan', 2);
+    }
+  };
   importInput.addEventListener('change', (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -9474,6 +9664,17 @@
       openModal('journalModal');
     });
     document.getElementById('btnAndroidSettings')?.addEventListener('click', () => openModal('settingsModal'));
+    const btnSettingsAudio = document.getElementById('btnSettingsAudio');
+    if (btnSettingsAudio) {
+      btnSettingsAudio.addEventListener('click', () => {
+        const next = !Sound.isEnabled();
+        Sound.setEnabled(next);
+        btnSettingsAudio.textContent = next ? '🔊 Musik & Suara: Nyala' : '🔇 Musik & Suara: Mati';
+        const topAudio = document.getElementById('btnAudio');
+        if (topAudio) topAudio.textContent = next ? '🔊' : '🔇';
+        showToast(next ? '🎵 Musik santai & suara dinyalakan' : '🔇 Musik & suara dimatikan');
+      });
+    }
     document.getElementById('btnSettingsReward')?.addEventListener('click', () => {
       closeModal('settingsModal');
       triggerRewarded('bonus');
@@ -9554,6 +9755,10 @@
   window.addEventListener('pointerdown', unlockOnce, { capture: true, passive: true });
   window.addEventListener('keydown', unlockOnce, { capture: true, passive: true });
   window.addEventListener('touchstart', unlockOnce, { capture: true, passive: true });
+  // Inside Android WebView (mediaPlaybackRequiresUserGesture = false), start cozy BGM immediately!
+  if (isAndroidHost) {
+    setTimeout(() => Sound.unlock(), 400);
+  }
   // Restore Mode Ringan preference if saved
   try {
     if (localStorage.getItem(LITE_KEY) === '1') {
