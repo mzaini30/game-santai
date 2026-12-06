@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
+        <!-- Hex rim shadow -->
+        <path
+            android:fillColor="#6A5A45"
+            android:pathData="M256,88 L410,177 L410,355 L256,444 L102,355 L102,177 Z" />
+        <!-- Hex green top -->
+        <path
+            android:fillColor="#8AB86B"
+            android:strokeColor="#5D4E3C"
+            android:strokeWidth="8"
+            android:pathData="M256,64 L410,153 L410,331 L256,420 L102,331 L102,153 Z" />
+        <!-- Wheat wedge -->
+        <path
+            android:fillAlpha="0.92"
+            android:fillColor="#E2BA5C"
+            android:pathData="M256,242 L410,153 L410,331 Z" />
+        <!-- River -->
+        <path
+            android:pathData="M120,285 Q240,260 390,305"
+            android:strokeColor="#58A8BC"
+            android:strokeLineCap="round"
+            android:strokeWidth="34" />
+        <path
+            android:pathData="M120,285 Q240,260 390,305"
+            android:strokeAlpha="0.65"
+            android:strokeColor="#9BE0EF"
+            android:strokeLineCap="round"
+            android:strokeWidth="10" />
+        <!-- Pine tree 1 -->
+        <group android:translateX="178" android:translateY="186">
+            <path android:fillColor="#6D4C35" android:pathData="M-6,18 h12 v22 h-12 z" />
+            <path android:fillColor="#37603E" android:pathData="M0,-46 L-32,6 L32,6 Z" />
+            <path android:fillColor="#4C7D52" android:pathData="M0,-24 L-36,24 L36,24 Z" />
+        </group>
+        <!-- Pine tree 2 -->
+        <group android:scaleX="0.85" android:scaleY="0.85" android:translateX="226" android:translateY="154">
+            <path android:fillColor="#6D4C35" android:pathData="M-6,18 h12 v22 h-12 z" />
+            <path android:fillColor="#37603E" android:pathData="M0,-46 L-32,6 L32,6 Z" />
+            <path android:fillColor="#5B8F60" android:pathData="M0,-24 L-36,24 L36,24 Z" />
+        </group>
+        <!-- Lighthouse -->
+        <group android:translateX="308" android:translateY="215">
+            <path android:fillColor="#FAF5EB" android:pathData="M-16,28 L-10,-48 L10,-48 L16,28 Z" />
+            <path android:fillColor="#D14D3A" android:pathData="M-13,-6 h26 v14 h-26 z" />
+            <path android:fillColor="#D14D3A" android:pathData="M-11,-34 h22 v12 h-22 z" />
+            <path android:fillColor="#FFE27A" android:pathData="M-8,-60 h16 v12 h-16 z" />
+            <path android:fillColor="#B93B2A" android:pathData="M-13,-60 L0,-76 L13,-60 Z" />
+        </group>
+        <!-- Village cottage -->
+        <group android:translateX="212" android:translateY="262">
+            <path android:fillColor="#F3E6CF" android:pathData="M-20,-8 h40 v28 h-40 z" />
+            <path android:fillColor="#D46B42" android:pathData="M-26,-6 L0,-28 L26,-6 Z" />
+            <path android:fillColor="#7C5334" android:pathData="M-6,4 h12 v16 h-12 z" />
+        </group>
+    </group>
+</vector>

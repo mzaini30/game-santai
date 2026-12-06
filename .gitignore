@@ -1,1 +1,18 @@
 *.zip
+
+# Android secrets & keystore
+Aplikasi Android/keystore/
+Aplikasi Android/keystore.properties
+*.key
+*.jks
+*.keystore
+*.pepk
+
+# Android local config & build outputs
+Aplikasi Android/local.properties
+Aplikasi Android/.gradle/
+Aplikasi Android/build/
+Aplikasi Android/app/build/
+Aplikasi Android/output/
+*.apk
+*.aab
