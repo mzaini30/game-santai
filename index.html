@@ -736,6 +736,16 @@
     flex-shrink: 0;
   }
 
+  .vc-avatar.male {
+    border-color: rgba(58, 123, 184, 0.55);
+    background: rgba(94, 158, 214, 0.14);
+  }
+
+  .vc-avatar.female {
+    border-color: rgba(214, 98, 138, 0.55);
+    background: rgba(235, 134, 168, 0.14);
+  }
+
   .vc-meta {
     flex: 1;
     min-width: 0;
@@ -745,6 +755,41 @@
     font-size: 14px;
     font-weight: 800;
     line-height: 1.2;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .vc-gender-badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 99px;
+    letter-spacing: 0.2px;
+    line-height: 1.4;
+  }
+
+  .vc-gender-badge.male {
+    color: #25639c;
+    background: rgba(74, 144, 212, 0.16);
+    border: 1px solid rgba(74, 144, 212, 0.34);
+  }
+
+  .vc-gender-badge.female {
+    color: #b53f6d;
+    background: rgba(232, 118, 158, 0.16);
+    border: 1px solid rgba(232, 118, 158, 0.34);
+  }
+
+  body[data-theme="malam"] .vc-gender-badge.male {
+    color: #8ccaff;
+    background: rgba(74, 144, 212, 0.24);
+  }
+
+  body[data-theme="malam"] .vc-gender-badge.female {
+    color: #ffa6c8;
+    background: rgba(232, 118, 158, 0.24);
   }
 
   .vc-job {
@@ -1544,7 +1589,8 @@
       verb: 'menebang kayu di hutan',
       icon: '🪓',
       carryIcon: '🌲',
-      shirts: ['#b84a39', '#4a7347', '#9c523b'],
+      shirts: ['#a64438', '#446b42', '#7d4d38'],
+      femaleShirts: ['#d4685e', '#6f9c67', '#c47b59'],
       hat: '#6b4932',
       hatType: 'cap',
       carry: 'wood',
@@ -1557,7 +1603,8 @@
       verb: 'memancing di sungai',
       icon: '🎣',
       carryIcon: '🐟',
-      shirts: ['#3d7ea6', '#2f6a87', '#4d8ca8'],
+      shirts: ['#347096', '#2a5f7a', '#447e99'],
+      femaleShirts: ['#5aa7c7', '#4eb3ad', '#75a3d9'],
       hat: '#ebd08a',
       hatType: 'straw',
       carry: 'fish',
@@ -1570,7 +1617,8 @@
       verb: 'memanen gandum',
       icon: '🌾',
       carryIcon: '🌾',
-      shirts: ['#d4893b', '#c27a34', '#7e9150'],
+      shirts: ['#c97b32', '#9e6834', '#6d8246'],
+      femaleShirts: ['#eb9e52', '#e0826c', '#97b362'],
       hat: '#f0d584',
       hatType: 'straw',
       carry: 'wheat',
@@ -1583,7 +1631,8 @@
       verb: 'bekerja di kincir angin',
       icon: '🎡',
       carryIcon: '🥖',
-      shirts: ['#e8dcc6', '#d8c5a5'],
+      shirts: ['#d9ccb4', '#bfb095'],
+      femaleShirts: ['#f2dfce', '#e8c4c4'],
       hat: '#b86842',
       hatType: 'cap',
       carry: 'flour',
@@ -1596,7 +1645,8 @@
       verb: 'merawat taman bunga',
       icon: '🌸',
       carryIcon: '💐',
-      shirts: ['#d47494', '#7fa872'],
+      shirts: ['#5f8c5b', '#7b9c6e'],
+      femaleShirts: ['#e37ca0', '#c486c9'],
       hat: '#f7dbe5',
       hatType: 'straw',
       carry: 'flower',
@@ -1609,7 +1659,8 @@
       verb: 'berpatroli menjaga lembah',
       icon: '🏮',
       carryIcon: '✨',
-      shirts: ['#476278', '#5b7285'],
+      shirts: ['#3d576e', '#4d6478'],
+      femaleShirts: ['#647fa3', '#8c698c'],
       hat: '#c94c38',
       hatType: 'cap',
       carry: 'lantern',
@@ -1622,7 +1673,8 @@
       verb: 'memetik bunga di padang rumput',
       icon: '🌼',
       carryIcon: '🌼',
-      shirts: ['#5c8a67', '#7aa368', '#c78c56'],
+      shirts: ['#507d5b', '#6d945c', '#ad7848'],
+      femaleShirts: ['#e0899c', '#90b87d', '#e6a56c'],
       hat: '#ead8a2',
       hatType: 'straw',
       carry: 'flower',
@@ -1635,7 +1687,8 @@
       verb: 'menggembalakan ternak di padang rumput',
       icon: '🐑',
       carryIcon: '🐑',
-      shirts: ['#6a8e5c', '#9c7853', '#5c7f6e'],
+      shirts: ['#5c7d4f', '#8c6b49', '#4f7363'],
+      femaleShirts: ['#84ad72', '#c78c73', '#6ca898'],
       hat: '#e8d49b',
       hatType: 'straw',
       carry: 'wool',
@@ -1648,7 +1701,8 @@
       verb: 'ngobrol & ngopi bareng tetangga',
       icon: '☕',
       carryIcon: '☕',
-      shirts: ['#9c6b53', '#7f6d8c', '#c96f53', '#5f807c'],
+      shirts: ['#547594', '#5c8070', '#8c624c', '#6a7285'],
+      femaleShirts: ['#e07b96', '#b084bd', '#e39468', '#68ab9f'],
       hat: null,
       hatType: 'hair',
       carry: 'parcel',
@@ -1656,6 +1710,13 @@
       restMin: 2.2, restMax: 3.8,
     },
   };
+
+  function pickVillagerShirt(job, gender, rand) {
+    const palette = (gender === 'F' && job.femaleShirts && job.femaleShirts.length > 0)
+      ? job.femaleShirts
+      : job.shirts;
+    return palette[Math.floor(rand() * palette.length)];
+  }
 
   const THEMES = {
     pagi: {
@@ -2218,13 +2279,36 @@
     if (seen.has('river')) state.stats.maxRiver = Math.max(state.stats.maxRiver, getConnectedBiomeGroup(placedKey, 'river').size);
   }
 
+  function isQuestGroupStuck(group, biome) {
+    if (group.size === 0) return true;
+    for (const k of group) {
+      const tile = state.tiles.get(k);
+      if (!tile) continue;
+      for (let e = 0; e < 6; e++) {
+        if (tile.edges[e] !== biome) continue;
+        const nk = keyOf(tile.q + DIRS[e].dq, tile.r + DIRS[e].dr);
+        if (!state.tiles.has(nk)) return false;
+      }
+    }
+    return true;
+  }
+
+  function isQuestStuck(q) {
+    if (!q || q.current >= q.target) return false;
+    const group = getConnectedBiomeGroup(q.key, q.biome);
+    return isQuestGroupStuck(group, q.biome);
+  }
+
   function evaluateQuests() {
     const completed = [];
+    const stuckList = [];
     for (const q of state.quests) {
       const group = getConnectedBiomeGroup(q.key, q.biome);
       q.current = group.size;
       if (q.current >= q.target) {
         completed.push(q);
+      } else if (isQuestGroupStuck(group, q.biome)) {
+        stuckList.push(q);
       }
     }
 
@@ -2246,6 +2330,19 @@
         const bInfo = BIOMES[q.biome];
         showToast(`${bInfo.icon} Misi ${bInfo.name} tercapai! ${state.mode === 'classic' ? `+${q.rewardTiles} petak` : `+${bonusScore} Harmoni`}`, 3);
         Sound.playQuestComplete();
+      }
+    }
+
+    if (stuckList.length > 0) {
+      for (const q of stuckList) {
+        state.quests = state.quests.filter(item => item.id !== q.id);
+        const tile = state.tiles.get(q.key);
+        if (tile) {
+          const pos = hexToPixel(tile.q, tile.r);
+          addFloatingText(pos.x, pos.y - 24, '🚫 Misi Buntu', '#c24135');
+        }
+        const bInfo = BIOMES[q.biome] || { icon: '✨', name: 'Lembah' };
+        showToast(`${bInfo.icon} Misi ${bInfo.name} buntu dan otomatis dihapus.`, 1);
       }
     }
   }
@@ -2560,6 +2657,7 @@
     }
     state.undoStack = [];
     rebuildFrontier();
+    state.quests = state.quests.filter(q => !isQuestStuck(q));
     state.villagers = [];
     state.animals = [];
     state.mythics = [];
@@ -2964,14 +3062,15 @@
           prev.workWedge = wp.workWedge ?? -1;
           prev.jobId = wp.jobId;
           if (jobChanged) {
-            prev.shirtColor = job.shirts[Math.floor(rand() * job.shirts.length)];
+            prev.shirtColor = pickVillagerShirt(job, prev.gender || 'M', rand);
             prev.carrying = null;
             prev.state = 'walking_to_work';
             prev.emote = { icon: job.icon, life: 2.0, maxLife: 2.0 };
           }
           nextList.push(prev);
         } else {
-          const shirtColor = job.shirts[Math.floor(rand() * job.shirts.length)];
+          const gender = (seed & 1) === 0 ? 'M' : 'F';
+          const shirtColor = pickVillagerShirt(job, gender, rand);
           const skinTone = SKIN_TONES[Math.floor(rand() * SKIN_TONES.length)];
           const hairColor = HAIR_COLORS[Math.floor(rand() * HAIR_COLORS.length)];
           const speed = 15 + rand() * 5;
@@ -3008,7 +3107,6 @@
             }
           }
 
-          const gender = (seed & 1) === 0 ? 'M' : 'F';
           const age = 19 + Math.floor(rand() * 24);
           nextList.push({
             id: h.id,
@@ -4691,14 +4789,24 @@
       return;
     }
     const job = VILLAGER_JOBS[v.jobId] || VILLAGER_JOBS.neighbor;
-    document.getElementById('vcAvatar').textContent = v.isChild ? '🧒' : job.icon;
-    document.getElementById('vcName').textContent = v.name || 'Warga Lembah';
-    document.getElementById('vcJob').textContent = `${v.isChild ? 'Anak Desa' : job.title} • ${v.age} thn`;
+    const isFemale = v.gender === 'F';
+    const avatarEl = document.getElementById('vcAvatar');
+    avatarEl.textContent = v.isChild ? (isFemale ? '👧' : '👦') : job.icon;
+    avatarEl.classList.toggle('male', !isFemale);
+    avatarEl.classList.toggle('female', isFemale);
+    const nameEl = document.getElementById('vcName');
+    nameEl.innerHTML = '';
+    nameEl.appendChild(document.createTextNode(v.name || 'Warga Lembah'));
+    const gBadge = document.createElement('span');
+    gBadge.className = `vc-gender-badge ${isFemale ? 'female' : 'male'}`;
+    gBadge.textContent = isFemale ? '♀ Perempuan' : '♂ Laki-laki';
+    nameEl.appendChild(gBadge);
+    document.getElementById('vcJob').textContent = `${v.isChild ? (isFemale ? 'Anak Perempuan' : 'Anak Laki-laki') : job.title} • ${v.age} thn`;
 
     const famEl = document.getElementById('vcFamily');
     if (famEl) {
       if (v.isChild) {
-        famEl.textContent = '🧒 Anak-anak • Tumbuh dewasa di usia 15 thn';
+        famEl.textContent = `${isFemale ? '👧' : '👦'} Anak-anak • Tumbuh dewasa di usia 15 thn`;
       } else {
         const sp = v.spouseId ? state.villagers.find(o => o.id === v.spouseId) : null;
         let rel = 'Lajang';
@@ -4834,6 +4942,8 @@
       if (v.isChild && v.age >= 15) {
         v.isChild = false;
         v.name = makeVillagerName(v.gender, v.age, v.seed);
+        const grownJob = VILLAGER_JOBS[v.jobId] || VILLAGER_JOBS.neighbor;
+        v.shirtColor = pickVillagerShirt(grownJob, v.gender, mulberry32((v.seed ^ 0x45d9f3b) >>> 0));
         v.emote = { icon: '🌱', life: 1.8, maxLife: 1.8 };
         addVillageLog(`🌱 ${v.name} kini beranjak dewasa.`);
       } else if (!v.isChild && v.age === 32) {
@@ -4873,7 +4983,7 @@
     if (singles.length >= 2 && Math.random() < 0.34) {
       const a = singles[Math.floor(Math.random() * singles.length)];
       const partner = singles.find(b => b.id !== a.id && b.gender !== a.gender && Math.hypot(b.homeX - a.homeX, b.homeY - a.homeY) < HEX_R * 4.5)
-        || singles.find(b => b.id !== a.id);
+        || singles.find(b => b.id !== a.id && b.gender !== a.gender);
       if (partner) {
         a.spouseId = partner.id;
         partner.spouseId = a.id;
@@ -4928,7 +5038,9 @@
             workFxTimer: 1,
             carrying: null,
             emote: { icon: '👶', life: 2.2, maxLife: 2.2 },
-            shirtColor: ['#f2a2bb', '#8ecae6', '#ffd166', '#95d5b2'][cSeed % 4],
+            shirtColor: (cGender === 'F'
+              ? ['#eb8dad', '#c792d9', '#f2b880', '#7cc9b0']
+              : ['#6ea8d9', '#5fa87b', '#e6a84c', '#5c7fa3'])[cSeed % 4],
             skinTone: parentA.skinTone,
             hairColor: parentB.hairColor,
             speed: 17,
@@ -6523,25 +6635,90 @@
       ctx.ellipse(vx, vy + 1.0, 3.1, 1.4, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Tiny legs
-      ctx.strokeStyle = '#332924';
-      ctx.lineWidth = 1.25;
+      const isFemale = v.gender === 'F';
+      const hairStyle = (v.seed >>> 2) % 3; // 0: long flowing, 1: ponytail/bun, 2: twin pigtails
+      const ribbonPalette = ['#f07197', '#f4c553', '#7ec4e8', '#eb8d5a', '#c78de0'];
+      const ribbonColor = ribbonPalette[(v.seed >>> 4) % ribbonPalette.length];
+      const pantsPalette = ['#32465c', '#4a3a2d', '#3a424a'];
+      const pantsColor = pantsPalette[v.seed % pantsPalette.length];
+
+      // Back hair layer for female villagers (visible behind torso/head even when wearing a hat!)
+      if (isFemale) {
+        ctx.fillStyle = v.hairColor;
+        if (hairStyle === 0) {
+          // Long flowing hair down past the shoulders
+          ctx.beginPath();
+          ctx.roundRect(vx - 3.1, bodyY - 9.0, 6.2, 5.4, 2.3);
+          ctx.fill();
+        } else if (hairStyle === 1) {
+          // Side/back ponytail or low bun with small ribbon
+          const px = vx - v.facing * 2.85;
+          const py = bodyY - 7.1;
+          ctx.beginPath();
+          ctx.ellipse(px, py + 0.5, 1.35, 1.85, -v.facing * 0.25, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = ribbonColor;
+          ctx.beginPath();
+          ctx.arc(vx - v.facing * 2.1, bodyY - 7.6, 0.72, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Twin pigtails with ribbons on both sides
+          ctx.beginPath();
+          ctx.ellipse(vx - 2.85, bodyY - 6.7, 1.05, 1.45, 0.2, 0, Math.PI * 2);
+          ctx.ellipse(vx + 2.85, bodyY - 6.7, 1.05, 1.45, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = ribbonColor;
+          ctx.beginPath();
+          ctx.arc(vx - 2.35, bodyY - 7.6, 0.62, 0, Math.PI * 2);
+          ctx.arc(vx + 2.35, bodyY - 7.6, 0.62, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Legs / Trousers
+      ctx.strokeStyle = isFemale ? '#4a3931' : pantsColor;
+      ctx.lineWidth = isFemale ? 1.15 : 1.6;
       ctx.lineCap = 'round';
+      const legOffset = isFemale ? 0.9 : 1.2;
       ctx.beginPath();
-      ctx.moveTo(vx - 1.1, bodyY - 1.6);
-      ctx.lineTo(vx - 1.1 - stride, vy + 0.8);
-      ctx.moveTo(vx + 1.1, bodyY - 1.6);
-      ctx.lineTo(vx + 1.1 + stride, vy + 0.8);
+      ctx.moveTo(vx - legOffset, bodyY - 1.7);
+      ctx.lineTo(vx - legOffset - stride, vy + 0.8);
+      ctx.moveTo(vx + legOffset, bodyY - 1.7);
+      ctx.lineTo(vx + legOffset + stride, vy + 0.8);
       ctx.stroke();
 
-      // Tunic / Torso
+      // Torso: Dress/Skirt (Female) vs Shirt + Belt (Male)
       ctx.fillStyle = v.shirtColor;
       ctx.strokeStyle = 'rgba(30, 24, 20, 0.55)';
       ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.roundRect(vx - 2.6, bodyY - 6.0, 5.2, 4.7, 2);
-      ctx.fill();
-      ctx.stroke();
+      if (isFemale) {
+        // Flared A-line dress/skirt silhouette
+        ctx.beginPath();
+        ctx.moveTo(vx - 2.0, bodyY - 5.9);
+        ctx.lineTo(vx + 2.0, bodyY - 5.9);
+        ctx.lineTo(vx + 3.45, bodyY - 1.15);
+        ctx.quadraticCurveTo(vx, bodyY - 0.55, vx - 3.45, bodyY - 1.15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Subtle waist sash/ribbon
+        ctx.strokeStyle = 'rgba(255, 250, 242, 0.62)';
+        ctx.lineWidth = 0.75;
+        ctx.beginPath();
+        ctx.moveTo(vx - 2.25, bodyY - 3.6);
+        ctx.lineTo(vx + 2.25, bodyY - 3.6);
+        ctx.stroke();
+      } else {
+        // Broader tunic/shirt with darker belt line
+        ctx.beginPath();
+        ctx.roundRect(vx - 2.8, bodyY - 6.1, 5.6, 4.45, 1.5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(35, 27, 22, 0.45)';
+        ctx.fillRect(vx - 2.55, bodyY - 2.45, 5.1, 0.8);
+      }
 
       // Head
       ctx.fillStyle = v.skinTone;
@@ -6551,6 +6728,30 @@
       ctx.strokeStyle = 'rgba(30, 24, 20, 0.42)';
       ctx.lineWidth = 0.65;
       ctx.stroke();
+
+      // Subtle facial accents (rosy cheeks for female, mustache for older male)
+      if (isFemale) {
+        ctx.fillStyle = 'rgba(236, 122, 144, 0.48)';
+        ctx.beginPath();
+        ctx.arc(vx - 1.15, bodyY - 7.35, 0.52, 0, Math.PI * 2);
+        ctx.arc(vx + 1.15, bodyY - 7.35, 0.52, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (!v.isChild && v.age >= 35 && (v.seed % 2 === 0)) {
+        ctx.strokeStyle = v.hairColor;
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(vx - 0.9, bodyY - 6.85);
+        ctx.quadraticCurveTo(vx, bodyY - 7.2, vx + 0.9, bodyY - 6.85);
+        ctx.stroke();
+      }
+
+      // Female front bangs (drawn under hats too so gender stays unmistakable)
+      if (isFemale) {
+        ctx.fillStyle = v.hairColor;
+        ctx.beginPath();
+        ctx.arc(vx, bodyY - 8.35, 2.35, Math.PI * 1.02, Math.PI * -0.02);
+        ctx.fill();
+      }
 
       // Hair or Job Hat
       if (job.hatType === 'straw') {
@@ -6567,18 +6768,57 @@
         ctx.beginPath();
         ctx.ellipse(vx, bodyY - 9.4, 4.1, 1.35, 0, 0, Math.PI * 2);
         ctx.stroke();
+        if (isFemale) {
+          // Cute flower/ribbon accent on female straw hat
+          ctx.fillStyle = ribbonColor;
+          ctx.beginPath();
+          ctx.arc(vx + v.facing * 1.65, bodyY - 9.85, 0.85, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff8dc';
+          ctx.beginPath();
+          ctx.arc(vx + v.facing * 1.65, bodyY - 9.85, 0.32, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Classic darker band on male straw hat
+          ctx.strokeStyle = '#5c4028';
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(vx - 1.9, bodyY - 9.6);
+          ctx.lineTo(vx + 1.9, bodyY - 9.6);
+          ctx.stroke();
+        }
       } else if (job.hatType === 'cap') {
         ctx.fillStyle = job.hat;
         ctx.beginPath();
-        ctx.arc(vx, bodyY - 8.4, 2.35, Math.PI * 1.05, Math.PI * -0.05);
+        ctx.arc(vx, bodyY - 8.45, 2.38, Math.PI * 1.05, Math.PI * -0.05);
         ctx.fill();
-        ctx.fillRect(vx - 2.2, bodyY - 9.2, 4.4 + v.facing * 0.8, 1.1);
+        if (isFemale) {
+          // Softer rounded beret/headscarf accent + ribbon pin
+          ctx.fillStyle = ribbonColor;
+          ctx.beginPath();
+          ctx.arc(vx + v.facing * 1.45, bodyY - 9.3, 0.72, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Classic peaked cap visor for male
+          ctx.fillRect(vx - 2.2, bodyY - 9.25, 4.4 + v.facing * 1.05, 1.15);
+        }
       } else {
-        // Hair cap
-        ctx.fillStyle = v.hairColor;
-        ctx.beginPath();
-        ctx.arc(vx, bodyY - 8.3, 2.3, Math.PI * 1.05, Math.PI * -0.05);
-        ctx.fill();
+        if (isFemale) {
+          // Hair ribbon/clip accent for hatless female villagers
+          ctx.fillStyle = ribbonColor;
+          ctx.beginPath();
+          ctx.arc(vx + v.facing * 1.5, bodyY - 9.35, 0.72, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Short neat male hair with subtle front tuft
+          ctx.fillStyle = v.hairColor;
+          ctx.beginPath();
+          ctx.arc(vx, bodyY - 8.35, 2.32, Math.PI * 1.08, Math.PI * -0.08);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(vx + v.facing * 0.8, bodyY - 10.1, 1.1, 0.55, v.facing * -0.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       // Active working tools (axe / scythe / tending)
@@ -7144,6 +7384,8 @@
 
     const civEl = document.getElementById('journalCiv');
     if (civEl) {
+      const males = state.villagers.filter(v => v.gender !== 'F').length;
+      const females = state.villagers.filter(v => v.gender === 'F').length;
       const kids = state.villagers.filter(v => v.isChild).length;
       const pairs = Math.floor(state.villagers.filter(v => v.spouseId).length / 2);
       const countAnimal = (k) => state.animals.filter(a => a.kind === k).length;
@@ -7152,6 +7394,7 @@
         .filter(x => x.n > 0)
         .map(x => `${x.icon} ${x.n}`);
       const lifeChips = [
+        `👨 Laki-laki: ${males} • 👩 Perempuan: ${females}`,
         `💍 Pasangan: ${pairs}`,
         `🧒 Anak-anak: ${kids}`,
         `👶 Kelahiran: ${state.life.births}`,
